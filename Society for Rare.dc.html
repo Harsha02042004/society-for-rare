@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: #f3f4f1; }
+  input, textarea, select, button { font-family: inherit; }
+  textarea { resize: vertical; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #d2d6cf; border-radius: 6px; border: 2px solid #f3f4f1; }
+  @keyframes sfrToast { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes sfrFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  #sfr-atlas-map { width: 100%; height: 100%; background: #dde6e9; }
+  .leaflet-container { font-family: 'Public Sans', sans-serif; }
+  .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background: rgba(15,118,110,0.25); }
+  .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div { background: #0f766e; color: #fff; font-weight: 700; font-family: 'Public Sans', sans-serif; }
+  .sfr-pin { background: #0f766e; width: 16px; height: 16px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+</style>
+</helmet>
+
+<div style="font-family: 'Public Sans', system-ui, sans-serif; color: #1a1d1c; min-height: 100vh; background: #f3f4f1; -webkit-font-smoothing: antialiased;">
+
+  <!-- ============ PUBLIC SITE ============ -->
+  <sc-if value="{{ isPublic }}" hint-placeholder-val="{{ true }}">
+  <div style="min-height: 100vh; display: flex; flex-direction: column;">
+    <header style="display: flex; align-items: center; justify-content: space-between; padding: 15px 40px; border-bottom: 1px solid #e4e6e3; background: #ffffff; position: sticky; top: 0; z-index: 30;">
+      <div style="display: flex; align-items: center; gap: 12px; cursor: pointer;" onClick="{{ navHome }}">
+        <div style="width: 34px; height: 34px; border-radius: 7px; background: #0f766e; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; font-family: 'Source Serif 4', serif;">R</div>
+        <div style="line-height: 1.05;">
+          <div style="font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 17px;">Society for Rare</div>
+          <div style="font-size: 11px; color: #6b7280; letter-spacing: 0.04em; text-transform: uppercase;">Rare Disease Knowledge Platform</div>
+        </div>
+      </div>
+      <nav style="display: flex; align-items: center; gap: 6px; font-size: 14px;">
+        <sc-for list="{{ publicNav }}" as="n" hint-placeholder-count="6">
+          <button onClick="{{ n.go }}" style="{{ n.style }}">{{ n.label }}</button>
+        </sc-for>
+        <button onClick="{{ navSearch }}" title="Search" style="background: transparent; border: none; cursor: pointer; padding: 8px; color: #4b5350; font-size: 16px; margin-left: 4px;">⌕</button>
+        <button onClick="{{ navLogin }}" style="background: #0f766e; color: #fff; border: none; padding: 9px 18px; border-radius: 7px; font-size: 14px; font-weight: 600; cursor: pointer; margin-left: 6px;">Sign in</button>
+      </nav>
+    </header>
+
+    <div style="flex: 1; display: flex; flex-direction: column;">
+
+      <!-- HOME -->
+      <sc-if value="{{ pvHome }}" hint-placeholder-val="1">
+      <div>
+        <section style="padding: 86px 40px 60px; max-width: 1180px; margin: 0 auto; width: 100%;">
+          <div style="max-width: 770px;">
+            <div style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: #ecf5f3; border: 1px solid #cfe6e1; border-radius: 999px; font-size: 12.5px; color: #0b5a54; font-weight: 600; letter-spacing: 0.02em; margin-bottom: 26px;">An open biomedical knowledge ecosystem</div>
+            <h1 style="font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 56px; line-height: 1.06; letter-spacing: -0.015em; margin: 0 0 24px;">Accelerating rare disease research through structured knowledge.</h1>
+            <p style="font-size: 18.5px; line-height: 1.6; color: #4b5350; margin: 0 0 34px; max-width: 640px;">Society for Rare connects diseases, genes, organizations, and scientific evidence into a single, normalized knowledge graph — built and maintained by an approved community of researchers under editorial review.</p>
+            <div style="display: flex; gap: 14px; align-items: center;">
+              <button onClick="{{ navDiseases }}" style="background: #0f766e; color: #fff; border: none; padding: 14px 26px; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer;">Browse the database</button>
+              <button onClick="{{ navAtlas }}" style="background: #fff; color: #1a1d1c; border: 1px solid #d2d6cf; padding: 14px 26px; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer;">Explore the Atlas</button>
+            </div>
+          </div>
+        </section>
+
+        <section style="padding: 0 40px 56px; max-width: 1180px; margin: 0 auto; width: 100%;">
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px;">
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; padding: 24px;"><div style="font-family: 'Source Serif 4', serif; font-size: 30px; font-weight: 600; color: #0f766e;">{{ homeStats.diseases }}</div><div style="font-size: 13.5px; color: #4b5350; margin-top: 6px; line-height: 1.4;">diseases published</div></div>
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; padding: 24px;"><div style="font-family: 'Source Serif 4', serif; font-size: 30px; font-weight: 600; color: #0f766e;">{{ homeStats.orgs }}</div><div style="font-size: 13.5px; color: #4b5350; margin-top: 6px; line-height: 1.4;">organizations mapped</div></div>
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; padding: 24px;"><div style="font-family: 'Source Serif 4', serif; font-size: 30px; font-weight: 600; color: #0f766e;">{{ homeStats.researchers }}</div><div style="font-size: 13.5px; color: #4b5350; margin-top: 6px; line-height: 1.4;">contributing researchers</div></div>
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; padding: 24px;"><div style="font-family: 'Source Serif 4', serif; font-size: 30px; font-weight: 600; color: #0f766e;">{{ totalFields }}</div><div style="font-size: 13.5px; color: #4b5350; margin-top: 6px; line-height: 1.4;">structured fields per disease</div></div>
+          </div>
+        </section>
+
+        <section style="background: #fff; border-top: 1px solid #e4e6e3; border-bottom: 1px solid #e4e6e3; padding: 60px 40px;">
+          <div style="max-width: 1180px; margin: 0 auto;">
+            <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #0f766e; margin-bottom: 10px;">Explore the platform</div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 18px;">
+              <sc-for list="{{ homeCards }}" as="c" hint-placeholder-count="3">
+                <button onClick="{{ c.go }}" style="text-align: left; background: #fafbfa; border: 1px solid #e4e6e3; border-radius: 12px; padding: 26px; cursor: pointer;">
+                  <div style="font-family: 'Source Serif 4', serif; font-size: 19px; font-weight: 600; margin-bottom: 8px;">{{ c.title }}</div>
+                  <div style="font-size: 14px; color: #4b5350; line-height: 1.55;">{{ c.desc }}</div>
+                  <div style="font-size: 13.5px; color: #0f766e; font-weight: 600; margin-top: 14px;">{{ c.cta }} →</div>
+                </button>
+              </sc-for>
+            </div>
+          </div>
+        </section>
+      </div>
+      </sc-if>
+
+      <!-- ATLAS -->
+      <sc-if value="{{ pvAtlas }}" hint-placeholder-val="1">
+      <div style="display: grid; grid-template-columns: 320px 1fr; flex: 1; min-height: calc(100vh - 66px);">
+        <div style="border-right: 1px solid #e4e6e3; background: #fff; padding: 26px 24px; overflow-y: auto;">
+          <h2 style="font-family: 'Source Serif 4', serif; font-size: 22px; font-weight: 600; margin: 0 0 4px;">Disease Atlas</h2>
+          <p style="font-size: 13px; color: #6b7280; margin: 0 0 22px; line-height: 1.5;">Research labs, hospitals, companies and patient organizations working on rare diseases worldwide.</p>
+
+          <div style="font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #6b7280; margin-bottom: 10px;">Filter by continent</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 22px;">
+            <sc-for list="{{ atlasContinents }}" as="c" hint-placeholder-count="4">
+              <button onClick="{{ c.toggle }}" style="{{ c.style }}">{{ c.label }}</button>
+            </sc-for>
+          </div>
+
+          <div style="font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #6b7280; margin-bottom: 10px;">Organization type</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 22px;">
+            <sc-for list="{{ atlasTypes }}" as="t" hint-placeholder-count="3">
+              <button onClick="{{ t.toggle }}" style="{{ t.style }}">{{ t.label }}</button>
+            </sc-for>
+          </div>
+
+          <div style="border-top: 1px solid #eef0ec; padding-top: 18px;">
+            <div style="font-size: 13px; color: #6b7280; margin-bottom: 14px;"><b style="color: #1a1d1c;">{{ atlasCount }}</b> organizations shown</div>
+            <sc-for list="{{ atlasCards }}" as="o" hint-placeholder-count="3">
+              <div style="border: 1px solid #e4e6e3; border-radius: 10px; padding: 13px 14px; margin-bottom: 10px;">
+                <div style="font-size: 14px; font-weight: 600; margin-bottom: 3px;">{{ o.name }}</div>
+                <div style="font-size: 12px; color: #6b7280;">{{ o.location }}</div>
+                <div style="font-size: 11.5px; color: #0f766e; margin-top: 6px;">{{ o.disease }}</div>
+              </div>
+            </sc-for>
+            <sc-if value="{{ atlasEmpty }}" hint-placeholder-val="1">
+              <div style="border: 1px dashed #d2d6cf; border-radius: 10px; padding: 22px; text-align: center; color: #9aa29e; font-size: 13px; line-height: 1.5;">No organizations yet. Map markers appear here as researchers add organization records to published diseases.</div>
+            </sc-if>
+          </div>
+        </div>
+        <div style="position: relative;"><div id="sfr-atlas-map"></div></div>
+      </div>
+      </sc-if>
+
+      <!-- DISEASE DATABASE -->
+      <sc-if value="{{ pvDiseases }}" hint-placeholder-val="1">
+      <section style="padding: 50px 40px 80px; max-width: 1180px; margin: 0 auto; width: 100%;">
+        <h1 style="font-family: 'Source Serif 4', serif; font-size: 34px; font-weight: 600; margin: 0 0 6px;">Disease Database</h1>
+        <p style="font-size: 15px; color: #6b7280; margin: 0 0 22px;">Peer-reviewed, structured knowledge on rare diseases. Every published record passes editorial review.</p>
+
+        <div style="position: relative; max-width: 560px; margin-bottom: 16px;">
+          <span style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #9aa29e; font-size: 16px;">⌕</span>
+          <input value="{{ dbQuery }}" onChange="{{ onDbQuery }}" placeholder="Search by name, gene, synonym, ICD, type…" style="width: 100%; border: 1px solid #d2d6cf; border-radius: 9px; padding: 12px 14px 12px 38px; font-size: 14.5px;" />
+        </div>
+
+        <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 18px; margin-bottom: 14px;">
+          <sc-for list="{{ dbFacets }}" as="grp" hint-placeholder-count="2">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #9aa29e;">{{ grp.label }}</span>
+              <sc-for list="{{ grp.options }}" as="o" hint-placeholder-count="3">
+                <button onClick="{{ o.toggle }}" style="{{ o.style }}">{{ o.label }}</button>
+              </sc-for>
+            </div>
+          </sc-for>
+          <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #9aa29e;">Sort</span>
+            <select value="{{ dbSort }}" onChange="{{ onDbSort }}" style="border: 1px solid #d2d6cf; border-radius: 8px; padding: 7px 10px; font-size: 13px; background: #fff;">
+              <option value="az">Name A–Z</option>
+              <option value="za">Name Z–A</option>
+              <option value="recent">Recently updated</option>
+              <option value="complete">Most complete</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px;">
+          <div style="font-size: 13px; color: #6b7280;"><b style="color: #1a1d1c;">{{ dbCount }}</b> {{ dbCountLabel }}</div>
+          <sc-if value="{{ dbHasFilters }}" hint-placeholder-val="1">
+            <button onClick="{{ clearDbFilters }}" style="background: transparent; border: none; color: #0f766e; font-size: 13px; font-weight: 600; cursor: pointer; padding: 0;">Clear filters</button>
+          </sc-if>
+        </div>
+
+        <sc-for list="{{ publicDiseases }}" as="d" hint-placeholder-count="3">
+          <button onClick="{{ d.open }}" style="display: block; width: 100%; text-align: left; background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; padding: 22px 24px; margin-bottom: 14px; cursor: pointer;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+              <div style="min-width: 0;">
+                <div style="font-family: 'Source Serif 4', serif; font-size: 20px; font-weight: 600; margin-bottom: 4px;">{{ d.name }}</div>
+                <div style="font-size: 13px; color: #6b7280; margin-bottom: 9px;">{{ d.summary }}</div>
+                <sc-if value="{{ d.hasTags }}" hint-placeholder-val="1">
+                  <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                    <sc-for list="{{ d.tags }}" as="t" hint-placeholder-count="2">
+                      <span style="font-size: 11px; font-weight: 600; color: #4b5350; background: #f0f2ef; border: 1px solid #e4e6e3; border-radius: 999px; padding: 3px 10px;">{{ t }}</span>
+                    </sc-for>
+                  </div>
+                </sc-if>
+              </div>
+              <div style="display: flex; align-items: center; gap: 14px; flex: none;">
+                <span style="font-size: 12px; color: #6b7280; font-weight: 600;">{{ d.pct }}%</span>
+                <span style="font-size: 12px; color: #15803d; font-weight: 700; background: #e7f3ea; padding: 4px 11px; border-radius: 999px;">Published</span>
+                <span style="font-size: 13.5px; color: #0f766e; font-weight: 600;">View →</span>
+              </div>
+            </div>
+          </button>
+        </sc-for>
+        <sc-if value="{{ noPublicDiseases }}" hint-placeholder-val="1">
+          <div style="background: #fff; border: 1px dashed #d2d6cf; border-radius: 12px; padding: 50px; text-align: center; color: #6b7280;">
+            <div style="font-family: 'Source Serif 4', serif; font-size: 19px; color: #1a1d1c; margin-bottom: 8px;">{{ dbEmptyTitle }}</div>
+            <div style="font-size: 14px; line-height: 1.55; max-width: 420px; margin: 0 auto;">{{ dbEmptyMsg }}</div>
+          </div>
+        </sc-if>
+      </section>
+      </sc-if>
+
+      <!-- PUBLIC DISEASE DETAIL -->
+      <sc-if value="{{ pvDisease }}" hint-placeholder-val="1">
+      <section style="padding: 40px 40px 80px; max-width: 1000px; margin: 0 auto; width: 100%;">
+        <button onClick="{{ navDiseases }}" style="background: transparent; border: none; color: #0f766e; font-size: 13.5px; font-weight: 600; cursor: pointer; padding: 0; margin-bottom: 18px;">← All diseases</button>
+        <div style="border-bottom: 1px solid #e4e6e3; padding-bottom: 22px; margin-bottom: 28px;">
+          <h1 style="font-family: 'Source Serif 4', serif; font-size: 38px; font-weight: 600; margin: 0 0 8px;">{{ detail.name }}</h1>
+          <div style="font-size: 13px; color: #6b7280; font-family: 'IBM Plex Mono', monospace;">/{{ detail.slug }} · published v{{ detail.version }} · {{ detail.groupName }}</div>
+        </div>
+        <sc-for list="{{ detailSections }}" as="sec" hint-placeholder-count="4">
+          <div style="margin-bottom: 36px;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+              <span style="width: 24px; height: 24px; border-radius: 6px; background: #ecf5f3; color: #0f766e; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">{{ sec.n }}</span>
+              <h2 style="font-family: 'Source Serif 4', serif; font-size: 22px; font-weight: 600; margin: 0;">{{ sec.name }}</h2>
+            </div>
+            <sc-for list="{{ sec.rows }}" as="r" hint-placeholder-count="3">
+              <div style="display: grid; grid-template-columns: 240px 1fr; gap: 18px; padding: 13px 0; border-bottom: 1px solid #f0f2ef;">
+                <div style="font-size: 13.5px; font-weight: 600; color: #4b5350;">{{ r.label }}</div>
+                <div>
+                  <sc-for list="{{ r.records }}" as="rec" hint-placeholder-count="1">
+                    <div style="{{ rec.style }}">
+                      <div style="font-size: 14px; line-height: 1.55; color: #1a1d1c;">{{ rec.value }}</div>
+                      <sc-if value="{{ rec.meta }}" hint-placeholder-val="1"><div style="font-size: 11.5px; color: #9aa29e; margin-top: 3px;">{{ rec.meta }}</div></sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </section>
+      </sc-if>
+
+      <!-- ORGANIZATION DATABASE -->
+      <sc-if value="{{ pvOrgs }}" hint-placeholder-val="1">
+      <section style="padding: 50px 40px 80px; max-width: 1180px; margin: 0 auto; width: 100%;">
+        <h1 style="font-family: 'Source Serif 4', serif; font-size: 34px; font-weight: 600; margin: 0 0 6px;">Organization Database</h1>
+        <p style="font-size: 15px; color: #6b7280; margin: 0 0 26px;">Research institutions, companies, hospitals and patient organizations contributing to rare disease science.</p>
+        <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; overflow: hidden;">
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; min-width: 720px;">
+              <thead><tr>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; padding: 13px 18px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">Organization</th>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; padding: 13px 12px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">Location</th>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; padding: 13px 12px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">Disease</th>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; padding: 13px 12px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">Focus</th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{ orgRows }}" as="o" hint-placeholder-count="4">
+                  <tr>
+                    <td style="padding: 13px 18px; border-bottom: 1px solid #f0f2ef; font-size: 13.5px; font-weight: 600;">{{ o.name }}</td>
+                    <td style="padding: 13px 12px; border-bottom: 1px solid #f0f2ef; font-size: 13px; color: #4b5350;">{{ o.location }}</td>
+                    <td style="padding: 13px 12px; border-bottom: 1px solid #f0f2ef; font-size: 13px; color: #0f766e;">{{ o.disease }}</td>
+                    <td style="padding: 13px 12px; border-bottom: 1px solid #f0f2ef; font-size: 13px; color: #4b5350;">{{ o.focus }}</td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <sc-if value="{{ noOrgs }}" hint-placeholder-val="1">
+            <div style="padding: 48px; text-align: center; color: #6b7280; font-size: 14px;">No organizations published yet. They appear as researchers add organization records to published diseases.</div>
+          </sc-if>
+        </div>
+      </section>
+      </sc-if>
+
+      <!-- RESEARCHER DATABASE -->
+      <sc-if value="{{ pvResearchers }}" hint-placeholder-val="1">
+      <section style="padding: 50px 40px 80px; max-width: 1180px; margin: 0 auto; width: 100%;">
+        <h1 style="font-family: 'Source Serif 4', serif; font-size: 34px; font-weight: 600; margin: 0 0 6px;">Researcher Database</h1>
+        <p style="font-size: 15px; color: #6b7280; margin: 0 0 26px;">Approved contributors maintaining the rare disease knowledge graph.</p>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+          <sc-for list="{{ publicResearchers }}" as="r" hint-placeholder-count="3">
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; padding: 22px;">
+              <div style="display: flex; align-items: center; gap: 13px; margin-bottom: 12px;">
+                <div style="width: 46px; height: 46px; border-radius: 50%; background: #ecf5f3; color: #0f766e; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700;">{{ r.initials }}</div>
+                <div><div style="font-size: 15px; font-weight: 600;">{{ r.name }}</div><div style="font-size: 12.5px; color: #6b7280;">{{ r.country }}</div></div>
+              </div>
+              <div style="font-size: 13px; color: #4b5350; line-height: 1.5;">{{ r.institution }}</div>
+              <div style="font-size: 12px; color: #9aa29e; margin-top: 8px;">{{ r.groupName }}</div>
+            </div>
+          </sc-for>
+        </div>
+        <sc-if value="{{ noPublicResearchers }}" hint-placeholder-val="1">
+          <div style="background: #fff; border: 1px dashed #d2d6cf; border-radius: 12px; padding: 48px; text-align: center; color: #6b7280; font-size: 14px;">No approved researchers yet.</div>
+        </sc-if>
+      </section>
+      </sc-if>
+
+      <!-- KNOWLEDGE HUB -->
+      <sc-if value="{{ pvKnowledge }}" hint-placeholder-val="1">
+      <section style="padding: 50px 40px 80px; max-width: 1180px; margin: 0 auto; width: 100%;">
+        <h1 style="font-family: 'Source Serif 4', serif; font-size: 34px; font-weight: 600; margin: 0 0 6px;">Knowledge Hub</h1>
+        <p style="font-size: 15px; color: #6b7280; margin: 0 0 26px; max-width: 620px;">Editorials, explainers and methodology notes from the Society for Rare community.</p>
+        <div style="background: #fff; border: 1px dashed #d2d6cf; border-radius: 12px; padding: 56px; text-align: center; color: #6b7280;">
+          <div style="font-family: 'Source Serif 4', serif; font-size: 19px; color: #1a1d1c; margin-bottom: 8px;">No articles published yet</div>
+          <div style="font-size: 14px; line-height: 1.55; max-width: 440px; margin: 0 auto;">The Knowledge Hub will host curated long-form content. Approved researchers will be able to draft articles for editorial review.</div>
+        </div>
+      </section>
+      </sc-if>
+
+      <!-- ABOUT -->
+      <sc-if value="{{ pvAbout }}" hint-placeholder-val="1">
+      <section style="padding: 60px 40px 80px; max-width: 820px; margin: 0 auto; width: 100%;">
+        <h1 style="font-family: 'Source Serif 4', serif; font-size: 38px; font-weight: 600; margin: 0 0 22px;">About Society for Rare</h1>
+        <p style="font-size: 17px; line-height: 1.7; color: #2c302e; margin: 0 0 18px;">Society for Rare is an open biomedical knowledge platform dedicated to rare diseases. Our mission is to turn scattered, inconsistent information into a single, structured, peer-reviewed source of truth that accelerates research, diagnosis and care.</p>
+        <p style="font-size: 16px; line-height: 1.7; color: #4b5350; margin: 0 0 18px;">Knowledge is collected through a structured framework of six modules covering molecular identity, clinical phenotype, treatments and trials, diagnostics, the research ecosystem, and the patient community. Every field is attributable to a source, version-controlled, and reviewed by an editorial team before it is published.</p>
+        <p style="font-size: 16px; line-height: 1.7; color: #4b5350; margin: 0;">The platform is built and maintained by an approved community of researchers worldwide, working under administrative review to ensure scientific integrity.</p>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px;">
+          <div style="border-left: 3px solid #0f766e; padding-left: 16px;"><div style="font-family: 'Source Serif 4', serif; font-size: 17px; font-weight: 600; margin-bottom: 6px;">Structured</div><div style="font-size: 13.5px; color: #6b7280; line-height: 1.5;">A normalized knowledge graph, not free text.</div></div>
+          <div style="border-left: 3px solid #0f766e; padding-left: 16px;"><div style="font-family: 'Source Serif 4', serif; font-size: 17px; font-weight: 600; margin-bottom: 6px;">Attributable</div><div style="font-size: 13.5px; color: #6b7280; line-height: 1.5;">Every value carries a source and reference.</div></div>
+          <div style="border-left: 3px solid #0f766e; padding-left: 16px;"><div style="font-family: 'Source Serif 4', serif; font-size: 17px; font-weight: 600; margin-bottom: 6px;">Reviewed</div><div style="font-size: 13.5px; color: #6b7280; line-height: 1.5;">Nothing is public until it passes editorial review.</div></div>
+        </div>
+      </section>
+      </sc-if>
+
+      <!-- CONTACT -->
+      <sc-if value="{{ pvContact }}" hint-placeholder-val="1">
+      <section style="padding: 60px 40px 80px; max-width: 640px; margin: 0 auto; width: 100%;">
+        <h1 style="font-family: 'Source Serif 4', serif; font-size: 38px; font-weight: 600; margin: 0 0 8px;">Contact</h1>
+        <p style="font-size: 15px; color: #6b7280; margin: 0 0 30px;">Questions, corrections, or interest in contributing? Send us a message.</p>
+        <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; padding: 26px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+            <div><label style="font-size: 13px; font-weight: 600; display: block; margin-bottom: 6px;">Name</label><input value="{{ contact.name }}" onChange="{{ onContactName }}" style="width: 100%; border: 1px solid #d2d6cf; border-radius: 8px; padding: 10px 12px; font-size: 14px;" /></div>
+            <div><label style="font-size: 13px; font-weight: 600; display: block; margin-bottom: 6px;">Email</label><input value="{{ contact.email }}" onChange="{{ onContactEmail }}" style="width: 100%; border: 1px solid #d2d6cf; border-radius: 8px; padding: 10px 12px; font-size: 14px;" /></div>
+          </div>
+          <label style="font-size: 13px; font-weight: 600; display: block; margin-bottom: 6px;">Message</label>
+          <textarea value="{{ contact.message }}" onChange="{{ onContactMessage }}" rows="5" style="width: 100%; border: 1px solid #d2d6cf; border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.5; margin-bottom: 16px;"></textarea>
+          <button onClick="{{ sendContact }}" style="background: #0f766e; color: #fff; border: none; padding: 12px 24px; border-radius: 8px; font-size: 14.5px; font-weight: 600; cursor: pointer;">Send message</button>
+        </div>
+      </section>
+      </sc-if>
+
+      <!-- GLOBAL SEARCH -->
+      <sc-if value="{{ pvSearch }}" hint-placeholder-val="1">
+      <section style="padding: 50px 40px 80px; max-width: 900px; margin: 0 auto; width: 100%;">
+        <h1 style="font-family: 'Source Serif 4', serif; font-size: 30px; font-weight: 600; margin: 0 0 16px;">Search</h1>
+        <input value="{{ searchQuery }}" onChange="{{ onSearchQuery }}" placeholder="Search diseases, organizations, researchers…" autofocus="1" style="width: 100%; border: 1px solid #d2d6cf; border-radius: 10px; padding: 14px 16px; font-size: 16px; margin-bottom: 26px;" />
+        <sc-if value="{{ hasSearchResults }}" hint-placeholder-val="1">
+          <sc-for list="{{ searchResults }}" as="r" hint-placeholder-count="3">
+            <button onClick="{{ r.go }}" style="display: block; width: 100%; text-align: left; background: #fff; border: 1px solid #e4e6e3; border-radius: 10px; padding: 16px 18px; margin-bottom: 10px; cursor: pointer;">
+              <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #0f766e; margin-bottom: 4px;">{{ r.type }}</div>
+              <div style="font-size: 15px; font-weight: 600;">{{ r.title }}</div>
+              <div style="font-size: 13px; color: #6b7280; margin-top: 2px;">{{ r.sub }}</div>
+            </button>
+          </sc-for>
+        </sc-if>
+        <sc-if value="{{ searchEmpty }}" hint-placeholder-val="1">
+          <div style="color: #9aa29e; font-size: 14px; padding: 20px 0;">{{ searchEmptyMsg }}</div>
+        </sc-if>
+      </section>
+      </sc-if>
+
+    </div>
+
+    <footer style="margin-top: auto; border-top: 1px solid #e4e6e3; background: #fff; padding: 28px 40px;">
+      <div style="max-width: 1180px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+        <div style="display: flex; align-items: center; gap: 24px; font-size: 13.5px; color: #4b5350;">
+          <button onClick="{{ navAbout }}" style="background: none; border: none; color: inherit; font-size: inherit; cursor: pointer; font-family: inherit; padding: 0;">About</button>
+          <button onClick="{{ navContact }}" style="background: none; border: none; color: inherit; font-size: inherit; cursor: pointer; font-family: inherit; padding: 0;">Contact</button>
+          <button onClick="{{ navKnowledge }}" style="background: none; border: none; color: inherit; font-size: inherit; cursor: pointer; font-family: inherit; padding: 0;">Knowledge Hub</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <span style="font-size: 13px; color: #6b7280;">© 2026 Society for Rare</span>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #9aa29e;">Platform prototype · v0.2</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+  </sc-if>
+
+  <!-- ============ LOGIN ============ -->
+  <sc-if value="{{ isLogin }}" hint-placeholder-val="{{ true }}">
+  <div style="min-height: 100vh; display: grid; grid-template-columns: 1.05fr 1fr;">
+    <div style="background: #0c2f2b; color: #e8f1ef; padding: 56px 60px; display: flex; flex-direction: column; justify-content: space-between;">
+      <div style="display: flex; align-items: center; gap: 12px; cursor: pointer;" onClick="{{ navHome }}">
+        <div style="width: 34px; height: 34px; border-radius: 7px; background: #0f766e; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; font-family: 'Source Serif 4', serif;">R</div>
+        <div style="font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 17px; color: #fff;">Society for Rare</div>
+      </div>
+      <div style="max-width: 440px;">
+        <h2 style="font-family: 'Source Serif 4', serif; font-weight: 500; font-size: 32px; line-height: 1.2; margin: 0 0 18px; color: #fff;">A single source of truth, maintained by the people who know the science.</h2>
+        <p style="font-size: 15px; line-height: 1.65; color: #9fc2bc; margin: 0;">Access is granted to approved researchers and administrators. Every contribution is attributable, versioned, and reviewed before publication.</p>
+      </div>
+      <div style="font-size: 12.5px; color: #6f938d; line-height: 1.6;">Authentication uses Google Sign-In.<br>No anonymous editing is permitted.</div>
+    </div>
+
+    <div style="background: #f3f4f1; display: flex; align-items: center; justify-content: center; padding: 40px;">
+      <div style="width: 100%; max-width: 392px;">
+        <h1 style="font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 27px; margin: 0 0 6px;">Sign in</h1>
+        <p style="font-size: 14.5px; color: #6b7280; margin: 0 0 30px;">Continue to the Society for Rare platform.</p>
+
+        <button onClick="{{ signInResearcher }}" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; background: #fff; border: 1px solid #d2d6cf; border-radius: 9px; padding: 14px; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);">
+          <span style="width: 22px; height: 22px; border-radius: 50%; background: #0f766e; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; font-family: 'Source Serif 4', serif;">G</span>
+          Continue with Google — as Researcher
+        </button>
+        <button onClick="{{ signInAdmin }}" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; background: #fff; border: 1px solid #d2d6cf; border-radius: 9px; padding: 14px; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.04);">
+          <span style="width: 22px; height: 22px; border-radius: 50%; background: #1a1d1c; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; font-family: 'Source Serif 4', serif;">G</span>
+          Continue with Google — as Administrator
+        </button>
+
+        <div style="display: flex; align-items: center; gap: 12px; margin: 26px 0; color: #9aa29e; font-size: 12px;">
+          <div style="height: 1px; background: #e0e3df; flex: 1;"></div>NEW HERE<div style="height: 1px; background: #e0e3df; flex: 1;"></div>
+        </div>
+
+        <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 10px; padding: 18px 20px;">
+          <div style="font-size: 14px; font-weight: 600; margin-bottom: 6px;">Request researcher access</div>
+          <p style="font-size: 13px; color: #6b7280; margin: 0 0 12px; line-height: 1.5;">New researchers apply through Google Sign-In. An administrator reviews and approves every application before portal access is granted.</p>
+          <button onClick="{{ signInResearcher }}" style="background: transparent; color: #0f766e; border: none; padding: 0; font-size: 13.5px; font-weight: 600; cursor: pointer;">Apply with Google →</button>
+        </div>
+
+        <p style="font-size: 12px; color: #9aa29e; margin: 22px 0 0; line-height: 1.55;">Demo prototype — these buttons sign you in as a sample approved user. Real deployment uses live Google OAuth.</p>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- ============ PORTAL SHELL ============ -->
+  <sc-if value="{{ isPortal }}" hint-placeholder-val="{{ true }}">
+  <div style="display: grid; grid-template-columns: 248px 1fr; min-height: 100vh;">
+
+    <!-- SIDEBAR -->
+    <aside style="background: #0c2f2b; color: #cfe0dd; display: flex; flex-direction: column; padding: 22px 14px; position: sticky; top: 0; height: 100vh;">
+      <div style="display: flex; align-items: center; gap: 11px; padding: 4px 8px 22px;">
+        <div style="width: 30px; height: 30px; border-radius: 7px; background: #0f766e; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; font-family: 'Source Serif 4', serif;">R</div>
+        <div style="line-height: 1.1;">
+          <div style="font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 14.5px; color: #fff;">Society for Rare</div>
+          <div style="font-size: 10.5px; color: #6f938d; letter-spacing: 0.05em; text-transform: uppercase;">{{ roleLabel }}</div>
+        </div>
+      </div>
+
+      <nav style="display: flex; flex-direction: column; gap: 2px; flex: 1;">
+        <sc-for list="{{ navItems }}" as="item" hint-placeholder-count="6">
+          <button onClick="{{ item.go }}" style="{{ item.style }}">
+            <span>{{ item.label }}</span>
+            <sc-if value="{{ item.badge }}" hint-placeholder-val="1">
+              <span style="background: #0f766e; color: #fff; font-size: 11px; font-weight: 700; min-width: 19px; height: 19px; padding: 0 6px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;">{{ item.badge }}</span>
+            </sc-if>
+          </button>
+        </sc-for>
+      </nav>
+
+      <div style="border-top: 1px solid #18443f; padding-top: 14px; margin-top: 14px;">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px;">
+          <div style="width: 32px; height: 32px; border-radius: 50%; background: #0f766e; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px;">{{ userInitials }}</div>
+          <div style="line-height: 1.25; min-width: 0;">
+            <div style="font-size: 13px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ userName }}</div>
+            <div style="font-size: 11px; color: #6f938d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ userEmail }}</div>
+          </div>
+        </div>
+        <button onClick="{{ signOut }}" style="width: 100%; margin-top: 8px; background: transparent; color: #9fc2bc; border: 1px solid #18443f; border-radius: 7px; padding: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;">Sign out</button>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main style="overflow-x: hidden;">
+      <div style="background: #fff; border-bottom: 1px solid #e4e6e3; padding: 18px 36px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 15;">
+        <div>
+          <div style="font-size: 11px; color: #9aa29e; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 2px;">{{ roleLabel }} Portal</div>
+          <div style="font-family: 'Source Serif 4', serif; font-size: 21px; font-weight: 600;">{{ sectionTitle }}</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px; font-size: 13px; color: #6b7280;">
+          <div style="position: relative;">
+            <button onClick="{{ toggleNotifs }}" title="Notifications" style="position: relative; background: #f3f4f1; border: 1px solid #e4e6e3; border-radius: 8px; width: 38px; height: 38px; cursor: pointer; font-size: 17px; display: flex; align-items: center; justify-content: center;">
+              <span aria-hidden="true">🔔</span>
+              <sc-if value="{{ notifUnread }}" hint-placeholder-val="1">
+                <span style="position: absolute; top: -5px; right: -5px; background: #c2410c; color: #fff; font-size: 10.5px; font-weight: 700; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; display: flex; align-items: center; justify-content: center;">{{ notifUnread }}</span>
+              </sc-if>
+            </button>
+            <sc-if value="{{ notifOpen }}" hint-placeholder-val="1">
+              <div style="position: absolute; right: 0; top: 46px; width: 360px; max-height: 440px; overflow-y: auto; background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.16); z-index: 40;">
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #eef0ec; position: sticky; top: 0; background: #fff;">
+                  <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: #1a1d1c;">Notifications</span>
+                  <sc-if value="{{ notifUnread }}" hint-placeholder-val="1"><button onClick="{{ markAllRead }}" style="background: transparent; border: none; color: #0f766e; font-size: 12px; font-weight: 600; cursor: pointer;">Mark all read</button></sc-if>
+                </div>
+                <sc-for list="{{ notifications }}" as="n" hint-placeholder-count="3">
+                  <button onClick="{{ n.open }}" style="display: block; width: 100%; text-align: left; padding: 13px 16px; border: none; border-bottom: 1px solid #f3f4f1; cursor: pointer; background: {{ n.bg }};">
+                    <div style="display: flex; gap: 9px;">
+                      <span style="width: 7px; height: 7px; border-radius: 50%; background: {{ n.dot }}; margin-top: 6px; flex: none;"></span>
+                      <div style="min-width: 0;"><div style="font-size: 13px; line-height: 1.45; color: #1a1d1c;">{{ n.text }}</div><div style="font-size: 11px; color: #9aa29e; margin-top: 3px;">{{ n.when }}</div></div>
+                    </div>
+                  </button>
+                </sc-for>
+                <sc-if value="{{ notifEmpty }}" hint-placeholder-val="1"><div style="padding: 30px; text-align: center; color: #9aa29e; font-size: 13px;">No notifications yet.</div></sc-if>
+              </div>
+            </sc-if>
+          </div>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: #f3f4f1; padding: 5px 10px; border-radius: 6px;">{{ todayStr }}</span>
+        </div>
+      </div>
+
+      <div style="padding: 34px 36px 80px; max-width: 1240px;">
+
+        <!-- ===== RESEARCHER DASHBOARD ===== -->
+        <sc-if value="{{ isRDash }}" hint-placeholder-val="{{ true }}">
+        <div style="">
+          <h2 style="font-family: 'Source Serif 4', serif; font-size: 25px; font-weight: 600; margin: 0 0 4px;">Welcome back, {{ firstName }}.</h2>
+          <p style="font-size: 14.5px; color: #6b7280; margin: 0 0 28px;">Your research group's assigned diseases and their editorial status.</p>
+
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px;">
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 11px; padding: 20px;"><div style="font-family: 'Source Serif 4', serif; font-size: 28px; font-weight: 600;">{{ rs.assigned }}</div><div style="font-size: 13px; color: #6b7280; margin-top: 4px;">Assigned diseases</div></div>
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 11px; padding: 20px;"><div style="font-family: 'Source Serif 4', serif; font-size: 28px; font-weight: 600; color: #b45309;">{{ rs.inProgress }}</div><div style="font-size: 13px; color: #6b7280; margin-top: 4px;">In progress</div></div>
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 11px; padding: 20px;"><div style="font-family: 'Source Serif 4', serif; font-size: 28px; font-weight: 600; color: #1d4ed8;">{{ rs.submitted }}</div><div style="font-size: 13px; color: #6b7280; margin-top: 4px;">Awaiting review</div></div>
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 11px; padding: 20px;"><div style="font-family: 'Source Serif 4', serif; font-size: 28px; font-weight: 600; color: #15803d;">{{ rs.published }}</div><div style="font-size: 13px; color: #6b7280; margin-top: 4px;">Published</div></div>
+          </div>
+
+          <div style="font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; margin-bottom: 14px;">My assigned diseases</div>
+          <sc-for list="{{ myDiseases }}" as="d" hint-placeholder-count="2">
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; padding: 22px 24px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 20px;">
+              <div style="min-width: 0; flex: 1;">
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+                  <span style="font-family: 'Source Serif 4', serif; font-size: 18px; font-weight: 600;">{{ d.name }}</span>
+                  <span style="{{ d.badgeStyle }}">{{ d.statusLabel }}</span>
+                </div>
+                <div style="font-size: 12.5px; color: #6b7280; margin-bottom: 12px;">{{ d.groupName }} · {{ d.memberLine }} · updated {{ d.updatedStr }}</div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <div style="width: 220px; height: 7px; background: #eef0ec; border-radius: 99px; overflow: hidden;"><div style="height: 100%; width: {{ d.pct }}%; background: #0f766e; border-radius: 99px;"></div></div>
+                  <span style="font-size: 12px; color: #6b7280; font-weight: 600;">{{ d.pct }}% complete</span>
+                </div>
+              </div>
+              <button onClick="{{ d.open }}" style="background: #0f766e; color: #fff; border: none; padding: 11px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;">{{ d.cta }}</button>
+            </div>
+          </sc-for>
+          <sc-if value="{{ noMyDiseases }}" hint-placeholder-val="1">
+            <div style="background: #fff; border: 1px dashed #d2d6cf; border-radius: 12px; padding: 40px; text-align: center; color: #6b7280; font-size: 14px;">No diseases assigned to your group yet. An administrator will assign work to your research group.</div>
+          </sc-if>
+        </div>
+        </sc-if>
+
+        <!-- ===== WORKSPACE (shared researcher edit / admin review) ===== -->
+        <sc-if value="{{ isWorkspace }}" hint-placeholder-val="{{ true }}">
+        <div style="">
+          <button onClick="{{ backFromWorkspace }}" style="background: transparent; border: none; color: #0f766e; font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; margin-bottom: 16px;">← Back</button>
+
+          <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; padding: 22px 26px; margin-bottom: 22px;">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; flex-wrap: wrap;">
+              <div style="min-width: 0;">
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px;">
+                  <h2 style="font-family: 'Source Serif 4', serif; font-size: 26px; font-weight: 600; margin: 0;">{{ wsDisease.name }}</h2>
+                  <span style="{{ wsDisease.badgeStyle }}">{{ wsDisease.statusLabel }}</span>
+                </div>
+                <div style="font-size: 12.5px; color: #6b7280; font-family: 'IBM Plex Mono', monospace;">/{{ wsDisease.slug }} · {{ wsDisease.groupName }} · v{{ wsDisease.version }}</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <button onClick="{{ toggleHistory }}" style="background: #fff; color: #1a3b37; border: 1px solid #d2d6cf; padding: 10px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer;">History ({{ wsVersionCount }})</button>
+                <sc-if value="{{ wsCanSubmit }}" hint-placeholder-val="1">
+                  <span style="font-size: 12px; color: #6b7280;">{{ wsSaveState }}</span>
+                  <button onClick="{{ wsSubmit }}" style="background: #0f766e; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;">Submit for review</button>
+                </sc-if>
+                <sc-if value="{{ wsIsReviewer }}" hint-placeholder-val="1">
+                  <button onClick="{{ wsRequestRevision }}" style="background: #fff; color: #b45309; border: 1px solid #e7c89b; padding: 10px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer;">Request revision</button>
+                  <button onClick="{{ wsApprove }}" style="background: #fff; color: #15803d; border: 1px solid #bfe0c4; padding: 10px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer;">Approve</button>
+                  <button onClick="{{ wsPublish }}" style="background: #15803d; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer;">Publish</button>
+                </sc-if>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px; margin-top: 16px;">
+              <div style="flex: 1; max-width: 360px; height: 7px; background: #eef0ec; border-radius: 99px; overflow: hidden;"><div style="height: 100%; width: {{ wsDisease.pct }}%; background: #0f766e;"></div></div>
+              <span style="font-size: 12px; color: #6b7280; font-weight: 600;">{{ wsDisease.pct }}% of structured fields complete</span>
+            </div>
+
+            <sc-if value="{{ historyOpen }}" hint-placeholder-val="1">
+              <div style="margin-top: 18px; border-top: 1px solid #eef0ec; padding-top: 18px;">
+                <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; margin-bottom: 12px;">Version history</div>
+                <sc-for list="{{ wsVersions }}" as="ver" hint-placeholder-count="2">
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid #f3f4f1;">
+                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #0f766e; font-weight: 600; flex: none;">v{{ ver.version }}</span>
+                      <div style="min-width: 0;">
+                        <div style="font-size: 13.5px; font-weight: 600;">{{ ver.action }}<span style="color: #9aa29e; font-weight: 400;"> · {{ ver.pct }}% complete</span></div>
+                        <div style="font-size: 11.5px; color: #9aa29e;">{{ ver.by }} · {{ ver.when }}{{ ver.noteSuffix }}</div>
+                      </div>
+                    </div>
+                    <sc-if value="{{ ver.canRestore }}" hint-placeholder-val="1">
+                      <button onClick="{{ ver.restore }}" style="background: #fff; border: 1px solid #d2d6cf; color: #1a3b37; padding: 6px 14px; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer; flex: none;">Restore</button>
+                    </sc-if>
+                  </div>
+                </sc-for>
+                <sc-if value="{{ wsNoVersions }}" hint-placeholder-val="1"><div style="font-size: 13px; color: #9aa29e; padding: 8px 0;">No snapshots yet. Versions are captured automatically when a record is submitted or published.</div></sc-if>
+              </div>
+            </sc-if>
+          </div>
+
+          <sc-if value="{{ wsLockedNotice }}" hint-placeholder-val="1">
+            <div style="background: #eef4ff; border: 1px solid #c9dbff; border-radius: 10px; padding: 14px 18px; margin-bottom: 22px; font-size: 13.5px; color: #1e40af;">This disease has been submitted and is locked for editorial review. Editing will reopen if a reviewer requests revisions.</div>
+          </sc-if>
+
+          <div style="display: grid; grid-template-columns: 232px 1fr; gap: 26px; align-items: start;">
+            <!-- module rail -->
+            <div style="position: sticky; top: 90px; display: flex; flex-direction: column; gap: 4px;">
+              <sc-for list="{{ moduleTabs }}" as="m" hint-placeholder-count="6">
+                <button onClick="{{ m.go }}" style="{{ m.style }}">
+                  <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="width: 22px; height: 22px; border-radius: 6px; background: {{ m.numBg }}; color: {{ m.numColor }}; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none;">{{ m.n }}</span>
+                    <span style="font-size: 13px; font-weight: 600; line-height: 1.25;">{{ m.name }}</span>
+                  </div>
+                  <sc-if value="{{ m.showPct }}" hint-placeholder-val="1">
+                    <span style="font-size: 11px; color: #9aa29e; font-weight: 600; margin-left: 32px;">{{ m.pct }}%</span>
+                  </sc-if>
+                </button>
+              </sc-for>
+            </div>
+
+            <!-- module body -->
+            <div style="min-width: 0;">
+              <div style="font-family: 'Source Serif 4', serif; font-size: 19px; font-weight: 600; margin-bottom: 4px;">Module {{ activeMod.n }} — {{ activeMod.name }}</div>
+              <p style="font-size: 13px; color: #6b7280; margin: 0 0 22px;">{{ activeMod.blurb }}</p>
+
+              <!-- FIELD MODULES -->
+              <sc-if value="{{ activeMod.isFields }}" hint-placeholder-val="1">
+                <sc-for list="{{ formItems }}" as="it" hint-placeholder-count="8">
+                  <sc-if value="{{ it.isSection }}" hint-placeholder-val="1">
+                    <div style="font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #0f766e; margin: 26px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e4e6e3;">{{ it.label }}</div>
+                  </sc-if>
+                  <sc-if value="{{ it.isField }}" hint-placeholder-val="1">
+                    <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 10px; padding: 16px 18px; margin-bottom: 10px;">
+                      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px;">
+                        <label style="font-size: 14px; font-weight: 600;">{{ it.label }}</label>
+                        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #9aa29e;">{{ it.key }}</span>
+                      </div>
+                      <sc-for list="{{ it.records }}" as="rec" hint-placeholder-count="1">
+                        <div style="{{ rec.wrapStyle }}">
+                          <sc-if value="{{ rec.showHeader }}" hint-placeholder-val="1">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                              <span style="font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #0f766e;">Record {{ rec.num }}</span>
+                              <sc-if value="{{ rec.showRemove }}" hint-placeholder-val="1"><button onClick="{{ rec.onRemove }}" style="background: transparent; border: none; color: #b45309; font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 0;">Remove</button></sc-if>
+                            </div>
+                          </sc-if>
+                          <textarea value="{{ rec.value }}" onChange="{{ rec.onValue }}" disabled="{{ wsReadOnly }}" placeholder="Enter value…" rows="2" style="width: 100%; border: 1px solid #dfe2dd; border-radius: 8px; padding: 9px 11px; font-size: 13.5px; line-height: 1.5; color: #1a1d1c; background: {{ rec.fieldBg }};"></textarea>
+                          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
+                            <input value="{{ rec.source }}" onChange="{{ rec.onSource }}" disabled="{{ wsReadOnly }}" placeholder="Primary source (e.g. OMIM, ClinVar)" style="border: 1px solid #dfe2dd; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; background: {{ rec.fieldBg }};" />
+                            <input value="{{ rec.refs }}" onChange="{{ rec.onRefs }}" disabled="{{ wsReadOnly }}" placeholder="Reference / citation" style="border: 1px solid #dfe2dd; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; background: {{ rec.fieldBg }};" />
+                          </div>
+                          <div style="display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 8px; margin-top: 8px;">
+                            <input value="{{ rec.doi }}" onChange="{{ rec.onDoi }}" disabled="{{ wsReadOnly }}" placeholder="DOI" style="border: 1px solid #dfe2dd; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; font-family: 'IBM Plex Mono', monospace; background: {{ rec.fieldBg }};" />
+                            <input value="{{ rec.pmid }}" onChange="{{ rec.onPmid }}" disabled="{{ wsReadOnly }}" placeholder="PMID" style="border: 1px solid #dfe2dd; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; font-family: 'IBM Plex Mono', monospace; background: {{ rec.fieldBg }};" />
+                            <select value="{{ rec.evidence }}" onChange="{{ rec.onEvidence }}" disabled="{{ wsReadOnly }}" style="border: 1px solid #dfe2dd; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; background: {{ rec.fieldBg }}; color: {{ rec.evidenceColor }};">
+                              <option value="">Evidence level…</option>
+                              <option value="Established">Established / guideline</option>
+                              <option value="Peer-reviewed">Peer-reviewed study</option>
+                              <option value="Preprint">Preprint</option>
+                              <option value="Expert opinion">Expert opinion</option>
+                              <option value="Preliminary">Preliminary / unverified</option>
+                            </select>
+                          </div>
+                        </div>
+                      </sc-for>
+                      <sc-if value="{{ it.showAdd }}" hint-placeholder-val="1">
+                        <button onClick="{{ it.onAdd }}" style="margin-top: 10px; background: #ecf5f3; color: #0b5a54; border: 1px solid #cfe6e1; border-radius: 7px; padding: 7px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;">+ Add another record</button>
+                      </sc-if>
+                    </div>
+                  </sc-if>
+                </sc-for>
+
+                <!-- custom field adder -->
+                <sc-if value="{{ wsEditable }}" hint-placeholder-val="1">
+                  <div style="background: #f6f8f6; border: 1px dashed #cdd5cf; border-radius: 10px; padding: 14px 16px; margin-top: 16px; display: flex; gap: 10px; align-items: center;">
+                    <input value="{{ customLabel }}" onChange="{{ onCustomLabel }}" placeholder="Add a custom field to this module…" style="flex: 1; border: 1px solid #dfe2dd; border-radius: 8px; padding: 9px 11px; font-size: 13.5px; background: #fff;" />
+                    <button onClick="{{ addCustomField }}" style="background: #1a3b37; color: #fff; border: none; padding: 9px 18px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap;">+ Add field</button>
+                  </div>
+                </sc-if>
+              </sc-if>
+
+              <!-- TABLE MODULES -->
+              <sc-if value="{{ activeMod.isTable }}" hint-placeholder-val="1">
+                <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 11px; overflow: hidden;">
+                  <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; min-width: 720px;">
+                      <thead>
+                        <tr>
+                          <sc-for list="{{ tableCols }}" as="c" hint-placeholder-count="6">
+                            <th style="text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; padding: 12px 12px; border-bottom: 1px solid #e4e6e3; background: #fafbfa; white-space: nowrap;">{{ c }}</th>
+                          </sc-for>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <sc-for list="{{ tableRows }}" as="row" hint-placeholder-count="2">
+                          <tr>
+                            <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="6">
+                              <td style="padding: 6px 8px; border-bottom: 1px solid #f0f2ef; vertical-align: top;">
+                                <textarea value="{{ cell.value }}" onChange="{{ cell.onChange }}" disabled="{{ wsReadOnly }}" rows="1" style="width: 100%; min-width: 110px; border: 1px solid transparent; border-radius: 6px; padding: 7px 8px; font-size: 12.5px; line-height: 1.45; background: transparent;"></textarea>
+                              </td>
+                            </sc-for>
+                          </tr>
+                        </sc-for>
+                      </tbody>
+                    </table>
+                  </div>
+                  <sc-if value="{{ noTableRows }}" hint-placeholder-val="1">
+                    <div style="padding: 28px; text-align: center; color: #9aa29e; font-size: 13px;">No organizations added yet.</div>
+                  </sc-if>
+                </div>
+                <sc-if value="{{ wsEditable }}" hint-placeholder-val="1">
+                  <button onClick="{{ addRow }}" style="margin-top: 12px; background: #1a3b37; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer;">+ Add organization</button>
+                </sc-if>
+              </sc-if>
+
+              <!-- review comments -->
+              <sc-if value="{{ wsShowComments }}" hint-placeholder-val="1">
+                <div style="margin-top: 34px; border-top: 1px solid #e4e6e3; padding-top: 22px;">
+                  <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; margin-bottom: 14px;">Reviewer comments</div>
+                  <sc-for list="{{ wsComments }}" as="c" hint-placeholder-count="1">
+                    <div style="background: #fff; border: 1px solid #e4e6e3; border-left: 3px solid #b45309; border-radius: 8px; padding: 13px 15px; margin-bottom: 10px;">
+                      <div style="font-size: 12px; color: #6b7280; margin-bottom: 5px;"><b style="color: #1a1d1c;">{{ c.author }}</b> · {{ c.when }}</div>
+                      <div style="font-size: 13.5px; line-height: 1.5;">{{ c.text }}</div>
+                    </div>
+                  </sc-for>
+                  <sc-if value="{{ wsNoComments }}" hint-placeholder-val="1"><div style="font-size: 13px; color: #9aa29e;">No comments yet.</div></sc-if>
+                  <sc-if value="{{ wsIsReviewer }}" hint-placeholder-val="1">
+                    <div style="display: flex; gap: 10px; margin-top: 12px;">
+                      <input value="{{ reviewComment }}" onChange="{{ onReviewComment }}" placeholder="Leave a comment for the research group…" style="flex: 1; border: 1px solid #dfe2dd; border-radius: 8px; padding: 10px 12px; font-size: 13.5px; background: #fff;" />
+                      <button onClick="{{ addComment }}" style="background: #1a3b37; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer;">Comment</button>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </div>
+        </sc-if>
+
+        <!-- ===== RESEARCHER SUBMISSIONS ===== -->
+        <sc-if value="{{ isRSubs }}" hint-placeholder-val="{{ true }}">
+        <div style="">
+          <p style="font-size: 14.5px; color: #6b7280; margin: 0 0 22px;">Track where each of your group's diseases sits in the editorial workflow.</p>
+          <sc-for list="{{ myDiseases }}" as="d" hint-placeholder-count="2">
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 11px; padding: 18px 22px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
+              <div>
+                <div style="font-family: 'Source Serif 4', serif; font-size: 17px; font-weight: 600; margin-bottom: 4px;">{{ d.name }}</div>
+                <div style="font-size: 12.5px; color: #6b7280;">v{{ d.version }} · updated {{ d.updatedStr }}</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 16px;">
+                <span style="{{ d.badgeStyle }}">{{ d.statusLabel }}</span>
+                <button onClick="{{ d.open }}" style="background: #fff; border: 1px solid #d2d6cf; padding: 9px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer;">Open</button>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        </sc-if>
+
+        <!-- ===== RESEARCHER PROFILE ===== -->
+        <sc-if value="{{ isRProfile }}" hint-placeholder-val="{{ true }}">
+        <div style=" max-width: 640px;">
+          <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; padding: 26px;">
+            <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 22px;">
+              <div style="width: 60px; height: 60px; border-radius: 50%; background: #0f766e; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700;">{{ userInitials }}</div>
+              <div>
+                <div style="font-family: 'Source Serif 4', serif; font-size: 21px; font-weight: 600;">{{ userName }}</div>
+                <div style="font-size: 13.5px; color: #6b7280;">{{ userEmail }}</div>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <div><div style="font-size: 11.5px; color: #9aa29e; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;">Institution</div><div style="font-size: 14px; font-weight: 600;">Stanford Medicine</div></div>
+              <div><div style="font-size: 11.5px; color: #9aa29e; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;">Country</div><div style="font-size: 14px; font-weight: 600;">United States</div></div>
+              <div><div style="font-size: 11.5px; color: #9aa29e; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;">Research group</div><div style="font-size: 14px; font-weight: 600;">Research Group 1</div></div>
+              <div><div style="font-size: 11.5px; color: #9aa29e; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;">Status</div><div><span style="background: #e7f3ea; color: #15803d; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;">Approved</span></div></div>
+            </div>
+          </div>
+        </div>
+        </sc-if>
+
+        <!-- ===== ADMIN DASHBOARD ===== -->
+        <sc-if value="{{ isADash }}" hint-placeholder-val="{{ true }}">
+        <div style="">
+          <p style="font-size: 14.5px; color: #6b7280; margin: 0 0 26px;">Platform overview and tasks awaiting your attention.</p>
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px;">
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 11px; padding: 20px;"><div style="font-family: 'Source Serif 4', serif; font-size: 28px; font-weight: 600; color: #1d4ed8;">{{ as.pendingReviews }}</div><div style="font-size: 13px; color: #6b7280; margin-top: 4px;">Pending reviews</div></div>
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 11px; padding: 20px;"><div style="font-family: 'Source Serif 4', serif; font-size: 28px; font-weight: 600; color: #b45309;">{{ as.pendingResearchers }}</div><div style="font-size: 13px; color: #6b7280; margin-top: 4px;">Researcher applications</div></div>
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 11px; padding: 20px;"><div style="font-family: 'Source Serif 4', serif; font-size: 28px; font-weight: 600;">{{ as.totalDiseases }}</div><div style="font-size: 13px; color: #6b7280; margin-top: 4px;">Diseases in database</div></div>
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 11px; padding: 20px;"><div style="font-family: 'Source Serif 4', serif; font-size: 28px; font-weight: 600; color: #15803d;">{{ as.published }}</div><div style="font-size: 13px; color: #6b7280; margin-top: 4px;">Published</div></div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-bottom: 32px;">
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; padding: 22px 24px;">
+              <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; margin-bottom: 18px;">Editorial pipeline</div>
+              <sc-for list="{{ statusChart }}" as="row" hint-placeholder-count="5">
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                  <div style="width: 120px; font-size: 13px; color: #4b5350; flex: none;">{{ row.label }}</div>
+                  <div style="flex: 1; height: 22px; background: #f3f4f1; border-radius: 6px; overflow: hidden;"><div style="height: 100%; width: {{ row.pct }}%; min-width: 2px; background: {{ row.color }}; border-radius: 6px;"></div></div>
+                  <div style="width: 28px; text-align: right; font-size: 13px; font-weight: 700; color: #1a1d1c; flex: none;">{{ row.count }}</div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; padding: 22px 24px;">
+              <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; margin-bottom: 18px;">Reach</div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div><div style="font-family: 'Source Serif 4', serif; font-size: 26px; font-weight: 600; color: #0f766e;">{{ as.orgs }}</div><div style="font-size: 12.5px; color: #6b7280; margin-top: 3px;">Organizations</div></div>
+                <div><div style="font-family: 'Source Serif 4', serif; font-size: 26px; font-weight: 600; color: #0f766e;">{{ as.countries }}</div><div style="font-size: 12.5px; color: #6b7280; margin-top: 3px;">Countries</div></div>
+                <div><div style="font-family: 'Source Serif 4', serif; font-size: 26px; font-weight: 600; color: #0f766e;">{{ as.researchers }}</div><div style="font-size: 12.5px; color: #6b7280; margin-top: 3px;">Researchers</div></div>
+                <div><div style="font-family: 'Source Serif 4', serif; font-size: 26px; font-weight: 600; color: #0f766e;">{{ as.avgComplete }}%</div><div style="font-size: 12.5px; color: #6b7280; margin-top: 3px;">Avg. completeness</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px;">
+            <div>
+              <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; margin-bottom: 12px;">Awaiting editorial review</div>
+              <sc-for list="{{ reviewQueue }}" as="d" hint-placeholder-count="1">
+                <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 10px; padding: 16px 18px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
+                  <div><div style="font-size: 15px; font-weight: 600;">{{ d.name }}</div><div style="font-size: 12px; color: #6b7280;">submitted by {{ d.submittedBy }} · {{ d.groupName }}</div></div>
+                  <button onClick="{{ d.open }}" style="background: #0f766e; color: #fff; border: none; padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">Review</button>
+                </div>
+              </sc-for>
+              <sc-if value="{{ noReviewQueue }}" hint-placeholder-val="1"><div style="background: #fff; border: 1px dashed #d2d6cf; border-radius: 10px; padding: 26px; text-align: center; color: #9aa29e; font-size: 13.5px;">Nothing awaiting review.</div></sc-if>
+            </div>
+            <div>
+              <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; margin-bottom: 12px;">Recent activity</div>
+              <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 10px; padding: 6px 0;">
+                <sc-for list="{{ recentAudit }}" as="a" hint-placeholder-count="4">
+                  <div style="padding: 11px 16px; border-bottom: 1px solid #f0f2ef; font-size: 12.5px;"><b>{{ a.user }}</b> <span style="color: #6b7280;">{{ a.action }}</span> {{ a.entity }}<div style="font-size: 11px; color: #9aa29e; margin-top: 2px;">{{ a.when }}</div></div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </div>
+        </sc-if>
+
+        <!-- ===== ADMIN: DISEASE MANAGEMENT ===== -->
+        <sc-if value="{{ isADiseases }}" hint-placeholder-val="{{ true }}">
+        <div style="">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 22px; background: #fff; border: 1px solid #e4e6e3; border-radius: 10px; padding: 14px 16px;">
+            <input value="{{ newDiseaseName }}" onChange="{{ onNewDisease }}" placeholder="New disease name (e.g. Pompe Disease)" style="flex: 1; border: 1px solid #dfe2dd; border-radius: 8px; padding: 10px 12px; font-size: 14px;" />
+            <button onClick="{{ createDisease }}" style="background: #0f766e; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;">+ Create disease</button>
+          </div>
+          <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 11px; overflow: hidden;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead><tr>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; padding: 13px 18px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">Disease</th>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; padding: 13px 12px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">Research group</th>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; padding: 13px 12px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">Status</th>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; padding: 13px 12px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">Complete</th>
+                <th style="border-bottom: 1px solid #e4e6e3; background: #fafbfa;"></th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{ allDiseases }}" as="d" hint-placeholder-count="2">
+                  <tr>
+                    <td style="padding: 14px 18px; border-bottom: 1px solid #f0f2ef;"><div style="font-size: 14.5px; font-weight: 600;">{{ d.name }}</div><div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #9aa29e;">/{{ d.slug }}</div></td>
+                    <td style="padding: 14px 12px; border-bottom: 1px solid #f0f2ef;">
+                      <select value="{{ d.group }}" onChange="{{ d.onAssign }}" style="border: 1px solid #dfe2dd; border-radius: 7px; padding: 7px 9px; font-size: 13px; background: #fff;">
+                        <option value="">Unassigned</option>
+                        <sc-for list="{{ groupOptions }}" as="g" hint-placeholder-count="1"><option value="{{ g.id }}">{{ g.name }}</option></sc-for>
+                      </select>
+                    </td>
+                    <td style="padding: 14px 12px; border-bottom: 1px solid #f0f2ef;"><span style="{{ d.badgeStyle }}">{{ d.statusLabel }}</span></td>
+                    <td style="padding: 14px 12px; border-bottom: 1px solid #f0f2ef; font-size: 13px; color: #6b7280; font-weight: 600;">{{ d.pct }}%</td>
+                    <td style="padding: 14px 18px; border-bottom: 1px solid #f0f2ef; text-align: right;"><button onClick="{{ d.open }}" style="background: #fff; border: 1px solid #d2d6cf; padding: 8px 15px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer;">{{ d.adminCta }}</button></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        </sc-if>
+
+        <!-- ===== ADMIN: RESEARCHER MANAGEMENT ===== -->
+        <sc-if value="{{ isAResearchers }}" hint-placeholder-val="{{ true }}">
+        <div style="">
+          <p style="font-size: 14.5px; color: #6b7280; margin: 0 0 22px;">Approve applications and manage researcher accounts. New users cannot access the portal until approved.</p>
+          <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 11px; overflow: hidden;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead><tr>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; padding: 13px 18px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">Researcher</th>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; padding: 13px 12px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">Institution</th>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; padding: 13px 12px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">Status</th>
+                <th style="border-bottom: 1px solid #e4e6e3; background: #fafbfa;"></th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{ researchers }}" as="r" hint-placeholder-count="3">
+                  <tr>
+                    <td style="padding: 14px 18px; border-bottom: 1px solid #f0f2ef;"><div style="display: flex; align-items: center; gap: 11px;"><div style="width: 34px; height: 34px; border-radius: 50%; background: #e7efed; color: #0f766e; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">{{ r.initials }}</div><div><div style="font-size: 14px; font-weight: 600;">{{ r.name }}</div><div style="font-size: 12px; color: #9aa29e;">{{ r.email }}</div></div></div></td>
+                    <td style="padding: 14px 12px; border-bottom: 1px solid #f0f2ef; font-size: 13.5px;">{{ r.institution }}<div style="font-size: 12px; color: #9aa29e;">{{ r.country }}</div></td>
+                    <td style="padding: 14px 12px; border-bottom: 1px solid #f0f2ef;"><span style="{{ r.badgeStyle }}">{{ r.statusLabel }}</span></td>
+                    <td style="padding: 14px 18px; border-bottom: 1px solid #f0f2ef; text-align: right;">
+                      <sc-if value="{{ r.isPending }}" hint-placeholder-val="1">
+                        <div style="display: inline-flex; gap: 8px;">
+                          <button onClick="{{ r.reject }}" style="background: #fff; border: 1px solid #d2d6cf; color: #6b7280; padding: 8px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer;">Reject</button>
+                          <button onClick="{{ r.approve }}" style="background: #0f766e; border: none; color: #fff; padding: 8px 16px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer;">Approve</button>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ r.isApproved }}" hint-placeholder-val="1"><span style="font-size: 12.5px; color: #9aa29e;">{{ r.groupName }}</span></sc-if>
+                    </td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        </sc-if>
+
+        <!-- ===== ADMIN: DATABASE SCHEMA ===== -->
+        <sc-if value="{{ isASchema }}" hint-placeholder-val="{{ true }}">
+        <div style="">
+          <p style="font-size: 14.5px; color: #6b7280; margin: 0 0 24px;">The normalized data-collection framework. Researchers populate these {{ totalFields }} structured fields across six modules; every value carries a source and reference.</p>
+          <sc-for list="{{ schemaModules }}" as="m" hint-placeholder-count="6">
+            <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 12px; padding: 22px 24px; margin-bottom: 16px;">
+              <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 4px;">
+                <span style="width: 26px; height: 26px; border-radius: 7px; background: #ecf5f3; color: #0f766e; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">{{ m.n }}</span>
+                <span style="font-family: 'Source Serif 4', serif; font-size: 18px; font-weight: 600;">{{ m.name }}</span>
+                <span style="margin-left: auto; font-size: 12px; color: #9aa29e;">{{ m.count }} fields</span>
+              </div>
+              <p style="font-size: 12.5px; color: #6b7280; margin: 0 0 14px 38px;">{{ m.blurb }}</p>
+              <div style="display: flex; flex-wrap: wrap; gap: 7px; margin-left: 38px;">
+                <sc-for list="{{ m.fields }}" as="f" hint-placeholder-count="8">
+                  <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: #4b5350; background: #f3f5f2; border: 1px solid #e4e6e3; border-radius: 6px; padding: 4px 9px;">{{ f }}</span>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        </sc-if>
+
+        <!-- ===== ADMIN: AUDIT LOG ===== -->
+        <sc-if value="{{ isAAudit }}" hint-placeholder-val="{{ true }}">
+        <div style="">
+          <p style="font-size: 14.5px; color: #6b7280; margin: 0 0 22px;">Read-only record of significant platform actions. Audit entries are never editable or deletable.</p>
+          <div style="background: #fff; border: 1px solid #e4e6e3; border-radius: 11px; overflow: hidden;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead><tr>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; padding: 13px 18px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">When</th>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; padding: 13px 12px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">User</th>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; padding: 13px 12px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">Action</th>
+                <th style="text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6b7280; padding: 13px 12px; border-bottom: 1px solid #e4e6e3; background: #fafbfa;">Entity</th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{ auditRows }}" as="a" hint-placeholder-count="4">
+                  <tr>
+                    <td style="padding: 12px 18px; border-bottom: 1px solid #f0f2ef; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #6b7280; white-space: nowrap;">{{ a.when }}</td>
+                    <td style="padding: 12px 12px; border-bottom: 1px solid #f0f2ef; font-size: 13px;">{{ a.user }}<div style="font-size: 11px; color: #9aa29e;">{{ a.role }}</div></td>
+                    <td style="padding: 12px 12px; border-bottom: 1px solid #f0f2ef; font-size: 13px;">{{ a.action }}</td>
+                    <td style="padding: 12px 12px; border-bottom: 1px solid #f0f2ef; font-size: 13px;">{{ a.entity }}<div style="font-size: 11px; color: #9aa29e;">{{ a.detail }}</div></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        </sc-if>
+
+      </div>
+    </main>
+  </div>
+  </sc-if>
+
+  <!-- TOAST -->
+  <sc-if value="{{ toast }}" hint-placeholder-val="1">
+    <div style="position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: #1a3b37; color: #fff; padding: 12px 22px; border-radius: 10px; font-size: 14px; font-weight: 600; box-shadow: 0 8px 28px rgba(0,0,0,0.22); z-index: 100; animation: sfrToast 0.25s ease;">{{ toast }}</div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = {
+    booted: false,
+    session: null,
+    view: 'home',
+    activeDiseaseId: null,
+    activeModule: 'm1',
+    db: null,
+    toast: '',
+    customLabel: '',
+    reviewComment: '',
+    newDiseaseName: '',
+    publicView: 'home',
+    detailDiseaseId: null,
+    dbQuery: '',
+    dbSort: 'az',
+    dbFilters: {},
+    searchQuery: '',
+    atlasContinents: [],
+    atlasTypes: [],
+    contact: { name: '', email: '', message: '' },
+    notifOpen: false,
+    historyOpen: false
+  };
+  // ---------- SCHEMA ----------
+  get MODULES() {
+    const F = (k) => ({ key: k, label: k.replace(/_/g, ' ') });
+    return [
+      { id: 'm1', n: 1, type: 'fields', name: 'Disease Identity & Molecular',
+        blurb: 'Core identity, external identifiers, gene & protein, variants, pathways and structural biology.',
+        groups: [
+          { label: 'Core Identity', fields: ['Disease_Name','Synonyms','Disease_Type','Orphanet_Category','Parent_Disease'].map(F) },
+          { label: 'External Identifiers', fields: ['ORPHA_Number','OMIM_Number','ICD_10_Code','ICD_11_Code','MeSH_Term'].map(F) },
+          { label: 'Gene & Protein', fields: ['Primary_Gene','Gene_ID_NCBI','Ensembl_Gene_ID','Chromosome_Location','Protein_Name','UniProt_ID','Protein_Function','Enzyme_Name','EC_Number'].map(F) },
+          { label: 'Variants & Inheritance', fields: ['Inheritance_Pattern','Mode_of_Inheritance','Mutation_Types','Number_Known_Variants','Representative_Pathogenic_Variants','Founder_Mutation','Genotype_Phenotype_Corr','Penetrance','Expressivity','De_Novo_Rate','Mosaicism_Known','Repeat_Expansion_Disorder','Mitochondrial_Inheritance','Carrier_Frequency','Autoimmune_Component','Age_of_Onset'].map(F) },
+          { label: 'Pathways & Ontology', fields: ['KEGG_Pathway_IDs','Reactome_Pathway_IDs','WikiPathways_IDs','Primary_Pathway_Name','Biological_Process_GO','Molecular_Function_GO','Cellular_Component_GO','Cellular_Localization'].map(F) },
+          { label: 'Structural Biology', fields: ['PDB_Available','PDB_IDs','AlphaFold_Available','AlphaFold_ID'].map(F) }
+        ] },
+      { id: 'm2', n: 2, type: 'fields', name: 'Clinical Phenotype & Natural History',
+        blurb: 'Onset, organ-system involvement, severity and complications.',
+        groups: [
+          { label: 'Onset & Natural History', fields: ['First_Symptom_Age','Presenting_Symptom','Avg_Diagnostic_Delay','Disease_Course','Progression_Rate','Life_Expectancy_Impact','Mortality_Rate'].map(F) },
+          { label: 'Symptoms by Organ System', fields: ['Symptoms_Respiratory','Symptoms_GI','Symptoms_Neurological','Symptoms_Cardiac','Symptoms_Renal','Symptoms_Hepatic','Symptoms_Musculoskeletal','Symptoms_Endocrine','Symptoms_Dermatological','Symptoms_ENT','Symptoms_Reproductive','Symptoms_Ophthalmic','Symptoms_Psychiatric','Organs_Affected_List'].map(F) },
+          { label: 'Severity & Complications', fields: ['Severity_Spectrum','Key_Complications','Comorbidities','QoL_Impact'].map(F) }
+        ] },
+      { id: 'm3', n: 3, type: 'fields', name: 'Treatment Landscape & Clinical Trials',
+        blurb: 'Approved therapies, active interventional trials and the therapeutic pipeline.',
+        groups: [
+          { label: 'Approved Treatments', fields: ['Current_Treatments','Treatment_Companies','Treatment_Approval_Regions','Treatment_Approval_Year','Standard_of_Care','Curative_Therapy_Available','Gene_Therapy_Approved','Mutation_Specific_Treatment','Treatment_Accessibility'].map(F) },
+          { label: 'Active Clinical Trials', fields: ['Active_Clinical_Trials','Clinical_Trial_IDs','Trial_Phases','Trial_Status','Investigational_Drug','Investigational_Drug_Type','Trial_Sponsor','Lead_Research_Organization','Principal_Investigators','Participating_Countries','Participating_Sites_Count','Trial_Population','Enrollment_Target','Primary_Endpoint','Trial_Start_Year','Estimated_Completion_Date','Trial_Results_Available','Trial_Outcome_Summary','Expanded_Access_Program'].map(F) },
+          { label: 'Pipeline Landscape', fields: ['Pipeline_Therapies_Count','Most_Advanced_Pipeline_Phase','Gene_Editing_Programs','RNA_Therapy_Programs','Cell_Therapy_Programs','Repurposed_Drug_Programs','Pipeline_Gaps','Biomarker_Available','Regulatory_Designations','Recent_Major_Trial_Failure','Clinical_Trial_Readiness','Therapeutic_Momentum'].map(F) }
+        ] },
+      { id: 'm4', n: 4, type: 'fields', name: 'Diagnostics & Biomarkers',
+        blurb: 'Diagnostic framework, biomarkers and genetic diagnostics.',
+        groups: [
+          { label: 'Core Diagnostic Framework', fields: ['Diagnostic_Criteria','Gold_Standard_Diagnostic_Test','Diagnostic_Methods','Early_Diagnostic_Indicators','Average_Age_at_Diagnosis','Diagnostic_Delay','Misdiagnosis_Common_As','Diagnostic_Complexity','Confirmatory_Test_Required','Prenatal_Diagnosis_Available','Carrier_Testing_Available','Newborn_Screening_Available','Population_Screening_Available','Point_of_Care_Testing'].map(F) },
+          { label: 'Biomarkers', fields: ['Diagnostic_Biomarkers','Biomarker_Type','Biomarker_Sensitivity','Biomarker_Specificity','Prognostic_Biomarkers','Pharmacodynamic_Biomarkers','Imaging_Biomarkers','Functional_Assays','Omics_Biomarkers','Biomarker_Reliability'].map(F) },
+          { label: 'Genetic Diagnostics', fields: ['Primary_Diagnostic_Gene','Genetic_Testing_Methods','Variant_Classes_Tested','Genetic_Testing_Detection_Rate','Mosaicism_Testing_Available','RNA_Testing_Used','Functional_Genomics_Validation','ACMG_Guidelines_Available','Diagnostic_Kits_Available'].map(F) }
+        ] },
+      { id: 'm5', n: 5, type: 'table', name: 'Research Ecosystem',
+        blurb: 'Academic labs, universities, institutes, hospitals and companies working on the disease.',
+        columns: ['Continent','Country','Organization','City','Website','Social / LinkedIn','Focus & Activities'] },
+      { id: 'm6', n: 6, type: 'table', name: 'Community & Support Network',
+        blurb: 'NGOs, patient advocacy groups, foundations and networks supporting patients and families.',
+        columns: ['Continent','Country','Organization / Network','Website','Social','Focus & Activities'] }
+    ];
+  }
+
+  // ---------- persistence ----------
+  componentDidMount() {
+    let db = null, session = null;
+    try { db = JSON.parse(localStorage.getItem('sfr_db_v1')); } catch (e) {}
+    try { session = JSON.parse(localStorage.getItem('sfr_session_v1')); } catch (e) {}
+    if (!db) { db = this.seedDb(); this.persist(db); }
+    // migrations for existing saved DBs — additive only
+    db.notifications = db.notifications || [];
+    db.events = db.events || this.seedEvents();
+    (db.diseases || []).forEach(d => { d.versions = d.versions || []; });
+    (db.researchers || []).forEach(r => { r.profile = r.profile || {}; });
+    const view = session ? (session.role === 'admin' ? 'a-dashboard' : 'r-dashboard') : 'home';
+    this.setState({ db, session, booted: true, view });
+  }
+  persist(db) { try { localStorage.setItem('sfr_db_v1', JSON.stringify(db)); } catch (e) {} }
+  saveSession(s) { try { s ? localStorage.setItem('sfr_session_v1', JSON.stringify(s)) : localStorage.removeItem('sfr_session_v1'); } catch (e) {} }
+  mutate(fn) {
+    this.setState(s => {
+      const db = JSON.parse(JSON.stringify(s.db));
+      fn(db);
+      this.persist(db);
+      return { db };
+    });
+  }
+  audit(db, user, role, action, entity, detail) {
+    db.auditLog.unshift({ ts: Date.now(), user, role, action, entity: entity || '—', detail: detail || '' });
+  }
+  notify(db, audience, text, link) {
+    db.notifications = db.notifications || [];
+    db.notifications.unshift({ id: 'n-' + Date.now() + '-' + Math.floor(Math.random() * 1000), ts: Date.now(), audience, text, link: link || null, read: false });
+  }
+  snapshot(d, by, action, note) {
+    d.versions = d.versions || [];
+    d.versions.unshift({ id: 'v-' + Date.now(), version: d.version, ts: Date.now(), by, action, note: note || '', status: d.status, pct: this.diseaseFieldStats(d).pct, modules: JSON.parse(JSON.stringify(d.modules || {})), custom: JSON.parse(JSON.stringify(d.custom || {})), tables: JSON.parse(JSON.stringify(d.tables || {})) });
+  }
+  toast(msg) { this.setState({ toast: msg }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: '' }), 2200); }
+
+  seedDb() {
+    const now = Date.now();
+    return {
+      researchers: [
+        { id: 'u-demo', name: 'Dr. Lena Marsh', email: 'lena.marsh@stanfordmed.edu', institution: 'Stanford Medicine', country: 'United States', status: 'approved', group: 'g1', joined: '2026-05-02' },
+        { id: 'u-amara', name: 'Dr. Amara Okeke', email: 'amara.okeke@ui.edu.ng', institution: 'University of Ibadan', country: 'Nigeria', status: 'pending', group: null, joined: '2026-06-15' },
+        { id: 'u-rao', name: 'Dr. Vikram Rao', email: 'v.rao@iisc.ac.in', institution: 'Indian Institute of Science', country: 'India', status: 'pending', group: null, joined: '2026-06-16' }
+      ],
+      groups: [{ id: 'g1', name: 'Research Group 1', members: ['u-demo'] }],
+      diseases: [{
+        id: 'd-scd', name: 'Sickle Cell Disease', slug: 'sickle-cell-disease', status: 'in-progress', group: 'g1',
+        modules: {}, custom: {}, tables: { m5: [], m6: [] }, comments: [], version: 0,
+        createdBy: 'Harsha Anand', submittedBy: null, updatedAt: now, versions: []
+      }],
+      notifications: [],
+      events: this.seedEvents(),
+      auditLog: [{ ts: now, user: 'Harsha Anand', role: 'Administrator', action: 'Created disease', entity: 'Sickle Cell Disease', detail: 'Assigned to Research Group 1' }]
+    };
+  }
+  seedEvents() {
+    return [
+      { id: 'e1', date: '2027-02-28', title: 'Rare Disease Day 2027', type: 'Awareness Campaign', location: 'Global', desc: 'The annual worldwide awareness day for rare diseases, observed on the last day of February.' },
+      { id: 'e2', date: '2026-07-15', title: 'Global Rare Disease Research Summit', type: 'Conference', location: 'Geneva, Switzerland', desc: 'Three-day summit on translational research, gene therapy and equitable access.' },
+      { id: 'e3', date: '2026-08-02', title: 'Atlas Contributor Workshop', type: 'Workshop', location: 'Online', desc: 'Hands-on session for new cohort researchers on the six-module data framework.' },
+      { id: 'e4', date: '2026-09-10', title: 'Hemoglobinopathies Webinar Series', type: 'Webinar', location: 'Online', desc: 'Monthly webinar covering sickle cell disease and thalassemia care pathways.' },
+      { id: 'e5', date: '2026-06-30', title: 'Cohort 2 Application Deadline', type: 'Submission Deadline', location: '—', desc: 'Final date to apply to join the second researcher cohort.' },
+      { id: 'e6', date: '2026-10-20', title: 'Patient Advocacy Roundtable', type: 'Workshop', location: 'Nairobi, Kenya', desc: 'Bringing patient organizations and clinicians together across East Africa.' }
+    ];
+  }
+
+  // ---------- helpers ----------
+  initials(name) { return (name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase(); }
+  statusMeta(s) {
+    const map = {
+      'draft': ['Draft', '#5b6360', '#eef0ec'],
+      'in-progress': ['In progress', '#b45309', '#fbf0df'],
+      'submitted': ['Submitted', '#1d4ed8', '#e8eeff'],
+      'revision': ['Revision requested', '#b45309', '#fbf0df'],
+      'approved': ['Approved', '#15803d', '#e7f3ea'],
+      'published': ['Published', '#0b5a54', '#dcefea']
+    };
+    const m = map[s] || map['draft'];
+    return { label: m[0], style: `display:inline-flex;align-items:center;font-size:11.5px;font-weight:700;padding:4px 11px;border-radius:999px;color:${m[1]};background:${m[2]};white-space:nowrap;` };
+  }
+  groupName(db, gid) { const g = (db.groups || []).find(x => x.id === gid); return g ? g.name : 'Unassigned'; }
+  memberLine(db, gid) {
+    const g = (db.groups || []).find(x => x.id === gid); if (!g) return '';
+    const names = g.members.map(id => { const r = db.researchers.find(x => x.id === id); return r ? r.name.replace('Dr. ', '') : ''; }).filter(Boolean);
+    return names.length + ' member' + (names.length === 1 ? '' : 's');
+  }
+  fieldFilled(d, mid, key) {
+    const recs = this.normRecords(d.modules[mid] && d.modules[mid][key]);
+    return recs.some(r => r.value && r.value.trim());
+  }
+  diseaseFieldStats(d) {
+    let total = 0, filled = 0;
+    this.MODULES.filter(m => m.type === 'fields').forEach(m => {
+      m.groups.forEach(g => g.fields.forEach(f => { total++; if (this.fieldFilled(d, m.id, f.key)) filled++; }));
+    });
+    return { total, filled, pct: total ? Math.round(filled / total * 100) : 0 };
+  }
+  moduleStats(d, m) {
+    if (m.type !== 'fields') return { pct: 0 };
+    let t = 0, f = 0;
+    m.groups.forEach(g => g.fields.forEach(fl => { t++; if (this.fieldFilled(d, m.id, fl.key)) f++; }));
+    return { pct: t ? Math.round(f / t * 100) : 0 };
+  }
+  relTime(ts) {
+    const diff = Date.now() - ts; const m = 60000, h = 3600000, day = 86400000;
+    if (diff < m) return 'just now';
+    if (diff < h) return Math.floor(diff / m) + 'm ago';
+    if (diff < day) return Math.floor(diff / h) + 'h ago';
+    return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+  dt(ts) { return new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+
+  // ---------- auth ----------
+  signInResearcher = () => {
+    const s = { role: 'researcher', userId: 'u-demo', name: 'Dr. Lena Marsh', email: 'lena.marsh@stanfordmed.edu' };
+    this.saveSession(s);
+    this.mutate(db => this.audit(db, s.name, 'Researcher', 'Signed in', '—', 'via Google Sign-In'));
+    this.setState({ session: s, view: 'r-dashboard' });
+  };
+  signInAdmin = () => {
+    const s = { role: 'admin', userId: 'a-harsha', name: 'Harsha Anand', email: 'harsha@societyforrare.org' };
+    this.saveSession(s);
+    this.mutate(db => this.audit(db, s.name, 'Administrator', 'Signed in', '—', 'via Google Sign-In'));
+    this.setState({ session: s, view: 'a-dashboard' });
+  };
+  signOut = () => { this.saveSession(null); this.setState({ session: null, view: 'home', activeDiseaseId: null }); };
+  navHome = () => this.setState({ view: 'home', publicView: 'home' });
+  navLogin = () => this.setState({ view: 'login' });
+  go(view) { return () => this.setState({ view }); }
+  goPublic(pv) { return () => { window.scrollTo(0, 0); this.setState({ view: 'home', publicView: pv }); }; }
+  navAtlas = this.goPublic('atlas');
+  navDiseases = this.goPublic('diseases');
+  navOrgs = this.goPublic('orgs');
+  navResearchers = this.goPublic('researchers');
+  navKnowledge = this.goPublic('knowledge');
+  navAbout = this.goPublic('about');
+  navContact = this.goPublic('contact');
+  navSearch = this.goPublic('search');
+  openPublicDisease(id) { return () => { window.scrollTo(0, 0); this.setState({ view: 'home', publicView: 'disease', detailDiseaseId: id }); }; }
+  onDbQuery = (e) => this.setState({ dbQuery: e.target.value });
+  onDbSort = (e) => this.setState({ dbSort: e.target.value });
+  toggleDbFilter(facet, val) {
+    return () => {
+      const f = { ...this.state.dbFilters };
+      const arr = new Set(f[facet] || []);
+      arr.has(val) ? arr.delete(val) : arr.add(val);
+      f[facet] = [...arr];
+      this.setState({ dbFilters: f });
+    };
+  }
+  clearDbFilters = () => this.setState({ dbFilters: {}, dbQuery: '' });
+  firstVal(d, mid, key) { const r = this.normRecords((d.modules[mid] || {})[key]); return (r[0] && r[0].value || '').trim(); }
+  allVals(d, mid, key) { return this.normRecords((d.modules[mid] || {})[key]).map(r => (r.value || '').trim()).filter(Boolean); }
+  onSearchQuery = (e) => this.setState({ searchQuery: e.target.value });
+  onContactName = (e) => this.setState({ contact: { ...this.state.contact, name: e.target.value } });
+  onContactEmail = (e) => this.setState({ contact: { ...this.state.contact, email: e.target.value } });
+  onContactMessage = (e) => this.setState({ contact: { ...this.state.contact, message: e.target.value } });
+  sendContact = () => { this.setState({ contact: { name: '', email: '', message: '' } }); this.toast('Message sent — thank you'); };
+  toggleAtlasContinent(c) { return () => { const s = new Set(this.state.atlasContinents); s.has(c) ? s.delete(c) : s.add(c); this.setState({ atlasContinents: [...s] }); }; }
+  toggleAtlasType(t) { return () => { const s = new Set(this.state.atlasTypes); s.has(t) ? s.delete(t) : s.add(t); this.setState({ atlasTypes: [...s] }); }; }
+
+  // ---------- atlas data + map ----------
+  COUNTRY_GEO = {
+    'United States':[39.8,-98.6],'USA':[39.8,-98.6],'Canada':[56.1,-106.3],'Mexico':[23.6,-102.5],'Brazil':[-14.2,-51.9],'Argentina':[-38.4,-63.6],'United Kingdom':[55.4,-3.4],'UK':[55.4,-3.4],'France':[46.2,2.2],'Germany':[51.2,10.4],'Italy':[41.9,12.6],'Spain':[40.5,-3.7],'Netherlands':[52.1,5.3],'Belgium':[50.5,4.5],'Switzerland':[46.8,8.2],'Sweden':[60.1,18.6],'Norway':[60.5,8.5],'Denmark':[56.3,9.5],'Finland':[61.9,25.7],'Poland':[51.9,19.1],'Austria':[47.5,14.6],'Ireland':[53.4,-8.2],'Portugal':[39.4,-8.2],'Greece':[39.1,21.8],'Russia':[61.5,105.3],'Nigeria':[9.1,8.7],'South Africa':[-30.6,22.9],'Egypt':[26.8,30.8],'Kenya':[-0.0,37.9],'Ghana':[7.9,-1.0],'Ethiopia':[9.1,40.5],'Tanzania':[-6.4,34.9],'Uganda':[1.4,32.3],'India':[20.6,78.9],'China':[35.9,104.2],'Japan':[36.2,138.3],'South Korea':[35.9,127.8],'Indonesia':[-0.8,113.9],'Pakistan':[30.4,69.3],'Bangladesh':[23.7,90.4],'Saudi Arabia':[23.9,45.1],'Israel':[31.0,34.9],'Turkey':[39.0,35.2],'Iran':[32.4,53.7],'Australia':[-25.3,133.8],'New Zealand':[-40.9,174.9],'Singapore':[1.35,103.8],'Malaysia':[4.2,101.9],'Thailand':[15.9,100.9],'Vietnam':[14.1,108.3],'Philippines':[12.9,121.8],'Colombia':[4.6,-74.3],'Chile':[-35.7,-71.5],'Peru':[-9.2,-75.0]
+  };
+  CONTINENT_GEO = { 'Africa':[1.6,17.8],'Asia':[34.0,100.6],'Europe':[54.5,15.3],'North America':[40.0,-100.0],'South America':[-14.0,-58.0],'Oceania':[-22.7,140.0] };
+  orgTypeLabel(t) { return t === 'research' ? 'Research & Industry' : 'Community & Support'; }
+  collectOrgs(db, opts) {
+    opts = opts || {};
+    const out = [];
+    db.diseases.forEach(d => {
+      if (!opts.includeUnpublished && d.status !== 'published') return;
+      [['m5','research'],['m6','community']].forEach(([mid, type]) => {
+        const rows = (d.tables && d.tables[mid]) || [];
+        rows.forEach(row => {
+          const name = row['Organization'] || row['Organization / Network'] || row['Organization/Network'] || '';
+          if (!name || !name.trim()) return;
+          const country = (row['Country'] || '').trim();
+          const continent = (row['Continent'] || '').trim();
+          const city = (row['City'] || '').trim();
+          const focus = (row['Focus & Activities'] || '').trim();
+          let geo = this.COUNTRY_GEO[country] || this.CONTINENT_GEO[continent] || null;
+          out.push({ name: name.trim(), country, continent, city, focus, disease: d.name, type, geo });
+        });
+      });
+    });
+    return out;
+  }
+  filteredOrgs(db) {
+    const cs = new Set(this.state.atlasContinents), ts = new Set(this.state.atlasTypes);
+    return this.collectOrgs(db).filter(o =>
+      (cs.size === 0 || cs.has(o.continent)) && (ts.size === 0 || ts.has(o.type))
+    );
+  }
+  componentDidUpdate() { this.syncMap(); }
+  syncMap() {
+    if (!(this.state.view === 'home' && this.state.publicView === 'atlas')) {
+      if (this._map) { this._map.remove(); this._map = null; this._cluster = null; }
+      return;
+    }
+    if (typeof L === 'undefined') { setTimeout(() => this.syncMap(), 250); return; }
+    const el = document.getElementById('sfr-atlas-map');
+    if (!el) { setTimeout(() => this.syncMap(), 120); return; }
+    if (!this._map) {
+      this._map = L.map(el, { zoomControl: true, worldCopyJump: true }).setView([25, 10], 2);
+      L.tileLayer('https://cartodb-basemaps-{s}.global.ssl.fastly.net/light_all/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap, © CARTO', subdomains: 'abcd', maxZoom: 18 }).addTo(this._map);
+      this._cluster = L.markerClusterGroup({ maxClusterRadius: 45 });
+      this._map.addLayer(this._cluster);
+      setTimeout(() => this._map && this._map.invalidateSize(), 200);
+    }
+    const sig = JSON.stringify(this.filteredOrgs(this.state.db).map(o => [o.name, o.geo]));
+    if (sig === this._markerSig) { setTimeout(() => this._map && this._map.invalidateSize(), 80); return; }
+    this._markerSig = sig;
+    this._cluster.clearLayers();
+    const icon = L.divIcon({ className: '', html: '<div class="sfr-pin"></div>', iconSize: [16,16], iconAnchor: [8,16] });
+    this.filteredOrgs(this.state.db).forEach(o => {
+      if (!o.geo) return;
+      const jx = (Math.random() - 0.5) * 1.4, jy = (Math.random() - 0.5) * 1.4;
+      const m = L.marker([o.geo[0] + jx, o.geo[1] + jy], { icon });
+      m.bindPopup(`<div style="font-family:'Public Sans',sans-serif;min-width:160px"><div style="font-weight:700;font-size:13px;margin-bottom:3px">${o.name}</div><div style="font-size:12px;color:#6b7280">${[o.city,o.country].filter(Boolean).join(', ')}</div><div style="font-size:11.5px;color:#0f766e;margin-top:5px">${o.disease} · ${this.orgTypeLabel(o.type)}</div></div>`);
+      this._cluster.addLayer(m);
+    });
+    setTimeout(() => this._map && this._map.invalidateSize(), 80);
+  }
+
+  // ---------- db ops ----------
+  openWorkspace(id) { return () => this.setState({ view: 'workspace', activeDiseaseId: id, activeModule: 'm1' }); }
+  setModule(id) { return () => this.setState({ activeModule: id }); }
+  backFromWorkspace = () => this.setState({ view: this.state.session.role === 'admin' ? 'a-diseases' : 'r-dashboard' });
+
+  normRecords(v) { if (Array.isArray(v)) return v; if (v && typeof v === 'object') return [{ value: v.value || '', source: v.source || '', refs: v.refs || '' }]; return []; }
+  normCustom(cf) { if (Array.isArray(cf.records)) return cf.records; const r = []; if (cf.value || cf.source || cf.refs) r.push({ value: cf.value || '', source: cf.source || '', refs: cf.refs || '' }); return r; }
+  updateFieldRecord(did, mid, key, idx, part, val) {
+    this.mutate(db => {
+      const d = db.diseases.find(x => x.id === did); if (!d) return;
+      d.modules[mid] = d.modules[mid] || {};
+      let arr = this.normRecords(d.modules[mid][key]);
+      while (arr.length <= idx) arr.push({ value: '', source: '', refs: '' });
+      arr[idx][part] = val; d.modules[mid][key] = arr;
+      if (d.status === 'draft') d.status = 'in-progress';
+      d.updatedAt = Date.now();
+    });
+  }
+  addFieldRecord(did, mid, key) {
+    this.mutate(db => {
+      const d = db.diseases.find(x => x.id === did); if (!d) return;
+      d.modules[mid] = d.modules[mid] || {};
+      let arr = this.normRecords(d.modules[mid][key]);
+      if (arr.length === 0) arr.push({ value: '', source: '', refs: '' });
+      arr.push({ value: '', source: '', refs: '' });
+      d.modules[mid][key] = arr; d.updatedAt = Date.now();
+    });
+  }
+  removeFieldRecord(did, mid, key, idx) {
+    this.mutate(db => { const d = db.diseases.find(x => x.id === did); if (!d) return; let arr = this.normRecords(d.modules[mid][key]); arr.splice(idx, 1); d.modules[mid][key] = arr; d.updatedAt = Date.now(); });
+  }
+  updateCustomRecord(did, mid, ci, idx, part, val) {
+    this.mutate(db => {
+      const d = db.diseases.find(x => x.id === did); const cf = d.custom[mid][ci];
+      let arr = this.normCustom(cf); while (arr.length <= idx) arr.push({ value: '', source: '', refs: '' });
+      arr[idx][part] = val; cf.records = arr; delete cf.value; delete cf.source; delete cf.refs;
+      if (d.status === 'draft') d.status = 'in-progress'; d.updatedAt = Date.now();
+    });
+  }
+  addCustomRecord(did, mid, ci) {
+    this.mutate(db => { const d = db.diseases.find(x => x.id === did); const cf = d.custom[mid][ci]; let arr = this.normCustom(cf); if (arr.length === 0) arr.push({ value: '', source: '', refs: '' }); arr.push({ value: '', source: '', refs: '' }); cf.records = arr; delete cf.value; delete cf.source; delete cf.refs; d.updatedAt = Date.now(); });
+  }
+  removeCustomRecord(did, mid, ci, idx) {
+    this.mutate(db => { const d = db.diseases.find(x => x.id === did); const cf = d.custom[mid][ci]; let arr = this.normCustom(cf); arr.splice(idx, 1); cf.records = arr; d.updatedAt = Date.now(); });
+  }
+  onCustomLabel = (e) => this.setState({ customLabel: e.target.value });
+  addCustomField = () => {
+    const label = (this.state.customLabel || '').trim(); if (!label) return;
+    const did = this.state.activeDiseaseId, mid = this.state.activeModule;
+    this.mutate(db => { const d = db.diseases.find(x => x.id === did); d.custom[mid] = d.custom[mid] || []; d.custom[mid].push({ key: 'custom_' + Date.now(), label, records: [{ value: '', source: '', refs: '' }] }); d.updatedAt = Date.now(); });
+    this.setState({ customLabel: '' }); this.toast('Custom field added');
+  };
+  addRow = () => {
+    const did = this.state.activeDiseaseId, mid = this.state.activeModule;
+    this.mutate(db => { const d = db.diseases.find(x => x.id === did); d.tables[mid] = d.tables[mid] || []; d.tables[mid].push({}); if (d.status === 'draft') d.status = 'in-progress'; d.updatedAt = Date.now(); });
+  };
+  updateCell(did, mid, idx, col, val) {
+    this.mutate(db => { const d = db.diseases.find(x => x.id === did); d.tables[mid][idx][col] = val; d.updatedAt = Date.now(); });
+  }
+  submitForReview = () => {
+    const did = this.state.activeDiseaseId, s = this.state.session;
+    this.mutate(db => {
+      const d = db.diseases.find(x => x.id === did);
+      d.status = 'submitted'; d.submittedBy = s.name; d.version = (d.version || 0) + 1; d.updatedAt = Date.now();
+      this.snapshot(d, s.name, 'Submitted for review', '');
+      this.audit(db, s.name, 'Researcher', 'Submitted for review', d.name, 'v' + d.version);
+      this.notify(db, 'admin', `${d.name} submitted for review by ${s.name}`, { view: 'workspace', diseaseId: d.id });
+    });
+    this.toast('Submitted for editorial review');
+  };
+  // admin review actions
+  onReviewComment = (e) => this.setState({ reviewComment: e.target.value });
+  addComment = () => {
+    const txt = (this.state.reviewComment || '').trim(); if (!txt) return;
+    const did = this.state.activeDiseaseId, s = this.state.session;
+    this.mutate(db => { const d = db.diseases.find(x => x.id === did); d.comments.push({ author: s.name, text: txt, ts: Date.now() }); });
+    this.setState({ reviewComment: '' }); this.toast('Comment added');
+  };
+  requestRevision = () => {
+    const did = this.state.activeDiseaseId, s = this.state.session;
+    this.mutate(db => {
+      const d = db.diseases.find(x => x.id === did);
+      d.status = 'revision';
+      const txt = (this.state.reviewComment || '').trim();
+      if (txt) d.comments.push({ author: s.name, text: txt, ts: Date.now() });
+      this.audit(db, s.name, 'Administrator', 'Requested revision', d.name, '');
+      this.notify(db, { group: d.group }, `Revision requested on ${d.name}${txt ? ': “' + txt + '”' : ''}`, { view: 'workspace', diseaseId: d.id });
+    });
+    this.setState({ reviewComment: '' }); this.toast('Revision requested — editing reopened');
+  };
+  approve = () => {
+    const did = this.state.activeDiseaseId, s = this.state.session;
+    this.mutate(db => { const d = db.diseases.find(x => x.id === did); d.status = 'approved'; this.audit(db, s.name, 'Administrator', 'Approved submission', d.name, ''); this.notify(db, { group: d.group }, `${d.name} was approved and is ready to publish`, { view: 'workspace', diseaseId: d.id }); });
+    this.toast('Approved — ready to publish');
+  };
+  publish = () => {
+    const did = this.state.activeDiseaseId, s = this.state.session;
+    this.mutate(db => { const d = db.diseases.find(x => x.id === did); d.status = 'published'; d.version = (d.version || 0) + 1; this.snapshot(d, s.name, 'Published', 'v' + d.version); this.audit(db, s.name, 'Administrator', 'Published version', d.name, 'v' + d.version); this.notify(db, { group: d.group }, `${d.name} was published (v${d.version})`, { view: 'workspace', diseaseId: d.id }); });
+    this.toast('Published');
+  };
+  // admin disease mgmt
+  onNewDisease = (e) => this.setState({ newDiseaseName: e.target.value });
+  createDisease = () => {
+    const name = (this.state.newDiseaseName || '').trim(); if (!name) return;
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const s = this.state.session;
+    this.mutate(db => {
+      db.diseases.push({ id: 'd-' + Date.now(), name, slug, status: 'draft', group: null, modules: {}, custom: {}, tables: { m5: [], m6: [] }, comments: [], version: 0, createdBy: s.name, submittedBy: null, updatedAt: Date.now(), versions: [] });
+      this.audit(db, s.name, 'Administrator', 'Created disease', name, '');
+    });
+    this.setState({ newDiseaseName: '' }); this.toast('Disease created');
+  };
+  assignGroup(did) {
+    return (e) => {
+      const gid = e.target.value, s = this.state.session;
+      this.mutate(db => {
+        const d = db.diseases.find(x => x.id === did); d.group = gid || null;
+        const g = db.groups.find(x => x.id === gid);
+        this.audit(db, s.name, 'Administrator', 'Assigned group', d.name, g ? g.name : 'Unassigned');
+        if (gid) this.notify(db, { group: gid }, `You were assigned to work on ${d.name}`, { view: 'workspace', diseaseId: d.id });
+      });
+      this.toast('Group assignment updated');
+    };
+  }
+  approveResearcher(id) {
+    return () => {
+      const s = this.state.session;
+      this.mutate(db => {
+        const r = db.researchers.find(x => x.id === id); r.status = 'approved'; r.group = 'g1';
+        const g = db.groups.find(x => x.id === 'g1'); if (g && !g.members.includes(id)) g.members.push(id);
+        this.audit(db, s.name, 'Administrator', 'Approved researcher', r.name, 'Added to Research Group 1');
+        this.notify(db, { user: id }, `Your researcher application was approved — welcome to Research Group 1`, { view: 'r-dashboard' });
+      });
+      this.toast('Researcher approved');
+    };
+  }
+  rejectResearcher(id) {
+    return () => {
+      const s = this.state.session;
+      this.mutate(db => { const r = db.researchers.find(x => x.id === id); r.status = 'rejected'; this.audit(db, s.name, 'Administrator', 'Rejected application', r.name, ''); });
+      this.toast('Application rejected');
+    };
+  }
+
+  // ---------- notifications ----------
+  notifFor(db, session) {
+    if (!session) return [];
+    const myGroup = session.role === 'researcher' ? ((db.researchers.find(r => r.id === session.userId) || {}).group) : null;
+    return (db.notifications || []).filter(n => {
+      const a = n.audience;
+      if (a === 'admin') return session.role === 'admin';
+      if (a && a.user) return a.user === session.userId;
+      if (a && a.group) return session.role === 'researcher' && a.group === myGroup;
+      return false;
+    });
+  }
+  toggleNotifs = () => {
+    const opening = !this.state.notifOpen;
+    this.setState({ notifOpen: opening });
+  };
+  markAllRead = () => {
+    const s = this.state.session;
+    this.mutate(db => { this.notifFor(db, s).forEach(n => { n.read = true; }); });
+  };
+  openNotif(id, link) {
+    return () => {
+      this.mutate(db => { const n = (db.notifications || []).find(x => x.id === id); if (n) n.read = true; });
+      if (link && link.diseaseId) {
+        this.setState({ notifOpen: false, view: 'workspace', activeDiseaseId: link.diseaseId, activeModule: 'm1' });
+      } else if (link && link.view) {
+        this.setState({ notifOpen: false, view: link.view });
+      } else { this.setState({ notifOpen: false }); }
+    };
+  }
+  markNotifRead(id) {
+    this.mutate(db => { const n = (db.notifications || []).find(x => x.id === id); if (n) n.read = true; });
+  }
+  // ---------- version history ----------
+  restoreVersion(did, vid) {
+    return () => {
+      const s = this.state.session;
+      this.mutate(db => {
+        const d = db.diseases.find(x => x.id === did); const v = (d.versions || []).find(x => x.id === vid); if (!v) return;
+        this.snapshot(d, s.name, 'Restored snapshot', 'from v' + v.version);
+        d.modules = JSON.parse(JSON.stringify(v.modules || {}));
+        d.custom = JSON.parse(JSON.stringify(v.custom || {}));
+        d.tables = JSON.parse(JSON.stringify(v.tables || {}));
+        d.status = 'in-progress'; d.updatedAt = Date.now();
+        this.audit(db, s.name, s.role === 'admin' ? 'Administrator' : 'Researcher', 'Restored version', d.name, 'snapshot v' + v.version);
+      });
+      this.toast('Version restored as a new working draft');
+    };
+  }
+  toggleHistory = () => this.setState({ historyOpen: !this.state.historyOpen });
+
+  // ---------- render ----------
+  navStyle(active) {
+    return `display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:none;cursor:pointer;padding:10px 12px;border-radius:8px;font-size:13.5px;font-weight:600;font-family:inherit;${active ? 'background:#0f766e;color:#fff;' : 'background:transparent;color:#9fc2bc;'}`;
+  }
+  moduleTabStyle(active) {
+    return `display:flex;flex-direction:column;gap:5px;width:100%;text-align:left;border:1px solid ${active ? '#bcdbd5' : 'transparent'};cursor:pointer;padding:11px 12px;border-radius:9px;font-family:inherit;${active ? 'background:#ecf5f3;' : 'background:#fff;'}`;
+  }
+
+  renderVals() {
+    const st = this.state;
+    const db = st.db || { diseases: [], researchers: [], groups: [], auditLog: [] };
+    const role = st.session ? st.session.role : null;
+    const v = st.view;
+
+    const pub = st.publicView;
+    const base = {
+      isPublic: v === 'home', isLogin: v === 'login',
+      isPortal: v !== 'home' && v !== 'login' && !!st.session,
+      signInResearcher: this.signInResearcher, signInAdmin: this.signInAdmin,
+      signOut: this.signOut, navHome: this.navHome, navLogin: this.navLogin,
+      toast: st.toast,
+      userName: st.session ? st.session.name : '', userEmail: st.session ? st.session.email : '',
+      userInitials: st.session ? this.initials(st.session.name) : '',
+      firstName: st.session ? (st.session.name.replace('Dr. ', '').split(' ')[0]) : '',
+      roleLabel: role === 'admin' ? 'Administrator' : 'Researcher',
+      todayStr: new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
+      // section view flags
+      isRDash: v === 'r-dashboard', isWorkspace: v === 'workspace', isRSubs: v === 'r-submissions', isRProfile: v === 'r-profile',
+      isADash: v === 'a-dashboard', isADiseases: v === 'a-diseases', isAResearchers: v === 'a-researchers', isASchema: v === 'a-schema', isAAudit: v === 'a-audit'
+    };
+
+    // ---- nav + section title ----
+    const titles = { 'r-dashboard': 'Dashboard', 'workspace': 'Disease Workspace', 'r-submissions': 'Submissions', 'r-profile': 'Profile', 'a-dashboard': 'Dashboard', 'a-diseases': 'Disease Management', 'a-researchers': 'Researcher Management', 'a-schema': 'Database Schema', 'a-audit': 'Audit Log' };
+    base.sectionTitle = titles[v] || '';
+
+    // ---- notifications ----
+    base.notifOpen = st.notifOpen;
+    base.toggleNotifs = this.toggleNotifs; base.markAllRead = this.markAllRead;
+    if (st.session) {
+      const mine = this.notifFor(db, st.session);
+      base.notifUnread = mine.filter(n => !n.read).length || '';
+      base.notifications = mine.slice(0, 30).map(n => ({
+        text: n.text, when: this.relTime(n.ts),
+        bg: n.read ? '#fff' : '#f3faf8', dot: n.read ? '#d2d6cf' : '#0f766e',
+        open: this.openNotif(n.id, n.link)
+      }));
+      base.notifEmpty = mine.length === 0;
+    } else { base.notifUnread = ''; base.notifications = []; base.notifEmpty = true; }
+
+    const pendingResearchers = db.researchers.filter(r => r.status === 'pending').length;
+    const reviewCount = db.diseases.filter(d => d.status === 'submitted').length;
+
+    if (role === 'researcher') {
+      const items = [['r-dashboard', 'Dashboard'], ['r-submissions', 'Submissions'], ['r-profile', 'Profile']];
+      base.navItems = items.map(([view, label]) => ({ label, go: this.go(view), style: this.navStyle(v === view || (view === 'r-dashboard' && v === 'workspace')), badge: '' }));
+    } else if (role === 'admin') {
+      const items = [['a-dashboard', 'Dashboard', ''], ['a-diseases', 'Disease Management', ''], ['a-researchers', 'Researcher Management', pendingResearchers ? String(pendingResearchers) : ''], ['a-schema', 'Database Schema', ''], ['a-audit', 'Audit Log', '']];
+      base.navItems = items.map(([view, label, badge]) => ({ label, badge, go: this.go(view), style: this.navStyle(v === view || (view === 'a-diseases' && v === 'workspace')) }));
+    } else base.navItems = [];
+
+    // ================= PUBLIC SITE =================
+    if (v === 'home') {
+      base.pvHome = pub === 'home'; base.pvAtlas = pub === 'atlas'; base.pvDiseases = pub === 'diseases';
+      base.pvDisease = pub === 'disease'; base.pvOrgs = pub === 'orgs'; base.pvResearchers = pub === 'researchers';
+      base.pvKnowledge = pub === 'knowledge'; base.pvAbout = pub === 'about'; base.pvContact = pub === 'contact'; base.pvSearch = pub === 'search';
+      base.navAtlas = this.navAtlas; base.navDiseases = this.navDiseases; base.navOrgs = this.navOrgs;
+      base.navResearchers = this.navResearchers; base.navKnowledge = this.navKnowledge; base.navAbout = this.navAbout;
+      base.navContact = this.navContact; base.navSearch = this.navSearch;
+
+      const navDefs = [['atlas','Atlas',this.navAtlas],['diseases','Diseases',this.navDiseases],['orgs','Organizations',this.navOrgs],['researchers','Researchers',this.navResearchers],['knowledge','Knowledge Hub',this.navKnowledge]];
+      base.publicNav = navDefs.map(([k,label,go]) => ({ label, go, style: `background:${pub===k?'#ecf5f3':'transparent'};color:${pub===k?'#0b5a54':'#4b5350'};border:none;cursor:pointer;padding:9px 13px;border-radius:7px;font-size:14px;font-weight:600;font-family:inherit;` }));
+
+      const publishedDiseases = db.diseases.filter(d => d.status === 'published');
+      const allOrgs = this.collectOrgs(db);
+      const approvedResearchers = db.researchers.filter(r => r.status === 'approved');
+      base.homeStats = { diseases: publishedDiseases.length, orgs: allOrgs.length, researchers: approvedResearchers.length };
+      base.homeCards = [
+        { title: 'Disease Database', desc: 'Structured, peer-reviewed records spanning molecular biology to the patient community.', cta: 'Browse diseases', go: this.navDiseases },
+        { title: 'Disease Atlas', desc: 'A world map of labs, hospitals, companies and patient organizations.', cta: 'Open the atlas', go: this.navAtlas },
+        { title: 'Researcher Network', desc: 'The approved contributors maintaining the knowledge graph.', cta: 'Meet the researchers', go: this.navResearchers }
+      ];
+
+      // ---- disease database: search + facet filters + sort ----
+      const dq = (st.dbQuery || '').trim().toLowerCase();
+      const dfilters = st.dbFilters || {};
+      // searchable haystack across key module-1 fields + synonyms
+      const SEARCH_KEYS = ['Disease_Name','Synonyms','Primary_Gene','Disease_Type','ICD_10_Code','ICD_11_Code','OMIM_Number','ORPHA_Number','MeSH_Term','Protein_Name','Inheritance_Pattern'];
+      const haystack = (d) => {
+        let s = d.name.toLowerCase();
+        SEARCH_KEYS.forEach(k => { this.allVals(d, 'm1', k).forEach(v => s += ' ' + v.toLowerCase()); });
+        return s;
+      };
+      const facetVal = (d, facet) => {
+        if (facet === 'type') return this.firstVal(d, 'm1', 'Disease_Type');
+        if (facet === 'inheritance') return this.firstVal(d, 'm1', 'Inheritance_Pattern') || this.firstVal(d, 'm1', 'Mode_of_Inheritance');
+        return '';
+      };
+      // build facet options from published data
+      const facetDefs = [['type','Type'],['inheritance','Inheritance']];
+      const dbFacets = [];
+      facetDefs.forEach(([facet, label]) => {
+        const vals = [...new Set(publishedDiseases.map(d => facetVal(d, facet)).filter(Boolean))].sort();
+        if (!vals.length) return;
+        const sel = new Set(dfilters[facet] || []);
+        dbFacets.push({ label, options: vals.map(v => ({ label: v, toggle: this.toggleDbFilter(facet, v), style: `background:${sel.has(v)?'#0f766e':'#fff'};color:${sel.has(v)?'#fff':'#4b5350'};border:1px solid ${sel.has(v)?'#0f766e':'#d2d6cf'};border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;` })) });
+      });
+      base.dbFacets = dbFacets;
+      // apply
+      let filteredPub = publishedDiseases.filter(d => {
+        if (dq && !haystack(d).includes(dq)) return false;
+        for (const [facet, vals] of Object.entries(dfilters)) {
+          if (vals && vals.length && !vals.includes(facetVal(d, facet))) return false;
+        }
+        return true;
+      });
+      // sort
+      const sort = st.dbSort || 'az';
+      filteredPub = filteredPub.slice().sort((a, b) => {
+        if (sort === 'az') return a.name.localeCompare(b.name);
+        if (sort === 'za') return b.name.localeCompare(a.name);
+        if (sort === 'recent') return (b.updatedAt || 0) - (a.updatedAt || 0);
+        if (sort === 'complete') return this.diseaseFieldStats(b).pct - this.diseaseFieldStats(a).pct;
+        return 0;
+      });
+      const diseaseSummary = (d) => this.firstVal(d, 'm1', 'Disease_Type') || this.firstVal(d, 'm1', 'Synonyms') || 'Rare disease record';
+      base.publicDiseases = filteredPub.map(d => {
+        const tags = [];
+        const t = this.firstVal(d, 'm1', 'Disease_Type'); if (t) tags.push(t);
+        const inh = facetVal(d, 'inheritance'); if (inh) tags.push(inh);
+        const gene = this.firstVal(d, 'm1', 'Primary_Gene'); if (gene) tags.push(gene);
+        return { name: d.name, summary: diseaseSummary(d), tags: tags.slice(0, 4), hasTags: tags.length > 0, pct: this.diseaseFieldStats(d).pct, open: this.openPublicDisease(d.id) };
+      });
+      base.noPublicDiseases = filteredPub.length === 0;
+      base.dbQuery = st.dbQuery; base.onDbQuery = this.onDbQuery;
+      base.dbSort = sort; base.onDbSort = this.onDbSort;
+      base.clearDbFilters = this.clearDbFilters;
+      base.dbHasFilters = !!dq || Object.values(dfilters).some(a => a && a.length);
+      base.dbCount = filteredPub.length;
+      base.dbCountLabel = filteredPub.length === 1 ? 'disease' : 'diseases';
+      const anyPublished = publishedDiseases.length > 0;
+      base.dbEmptyTitle = anyPublished ? 'No matches' : 'No published diseases yet';
+      base.dbEmptyMsg = anyPublished ? 'No published diseases match your search and filters. Try clearing them.' : 'Diseases appear here once a research group completes a record and an administrator publishes it.';
+
+      // disease detail
+      if (pub === 'disease' && st.detailDiseaseId) {
+        const d = db.diseases.find(x => x.id === st.detailDiseaseId);
+        if (d) {
+          base.detail = { name: d.name, slug: d.slug, version: d.version, groupName: this.groupName(db, d.group) };
+          const secs = [];
+          this.MODULES.filter(m => m.type === 'fields').forEach(m => {
+            const rows = [];
+            m.groups.forEach(g => g.fields.forEach(f => {
+              const recs = this.normRecords((d.modules[m.id] || {})[f.key]).filter(r => r.value && r.value.trim());
+              if (!recs.length) return;
+              rows.push({ label: f.label, records: recs.map((r, i) => ({ value: r.value, meta: [r.source, r.refs].filter(Boolean).join(' · '), style: i > 0 ? 'margin-top:8px;padding-top:8px;border-top:1px dashed #eef0ec;' : '' })) });
+            }));
+            const custom = (d.custom[m.id] || []);
+            custom.forEach(cf => {
+              const recs = this.normCustom(cf).filter(r => r.value && r.value.trim());
+              if (recs.length) rows.push({ label: cf.label, records: recs.map((r, i) => ({ value: r.value, meta: [r.source, r.refs].filter(Boolean).join(' · '), style: i > 0 ? 'margin-top:8px;padding-top:8px;border-top:1px dashed #eef0ec;' : '' })) });
+            });
+            if (rows.length) secs.push({ n: m.n, name: m.name, rows });
+          });
+          // org tables
+          [['m5','Research Ecosystem'],['m6','Community & Support Network']].forEach(([mid, nm], i) => {
+            const orgs = this.collectOrgs(db).filter(o => o.disease === d.name && o.type === (mid === 'm5' ? 'research' : 'community'));
+            if (orgs.length) secs.push({ n: mid === 'm5' ? 5 : 6, name: nm, rows: orgs.map(o => ({ label: o.name, records: [{ value: [o.city, o.country].filter(Boolean).join(', ') || o.continent, meta: o.focus, style: '' }] })) });
+          });
+          base.detailSections = secs;
+        }
+      }
+
+      // atlas
+      const continents = ['Africa','Asia','Europe','North America','South America','Oceania'];
+      const csSet = new Set(st.atlasContinents), tsSet = new Set(st.atlasTypes);
+      const chip = (active) => `background:${active?'#0f766e':'#fff'};color:${active?'#fff':'#4b5350'};border:1px solid ${active?'#0f766e':'#d2d6cf'};border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;`;
+      base.atlasContinents = continents.map(c => ({ label: c, toggle: this.toggleAtlasContinent(c), style: chip(csSet.has(c)) }));
+      base.atlasTypes = [['research','Research & Industry'],['community','Community & Support']].map(([k,label]) => ({ label, toggle: this.toggleAtlasType(k), style: chip(tsSet.has(k)) }));
+      const fOrgs = this.filteredOrgs(db);
+      base.atlasCount = fOrgs.length;
+      base.atlasCards = fOrgs.slice(0, 40).map(o => ({ name: o.name, location: [o.city, o.country].filter(Boolean).join(', ') || o.continent, disease: o.disease }));
+      base.atlasEmpty = fOrgs.length === 0;
+
+      // orgs database
+      base.orgRows = allOrgs.map(o => ({ name: o.name, location: [o.city, o.country].filter(Boolean).join(', ') || o.continent, disease: o.disease, focus: o.focus || '—' }));
+      base.noOrgs = allOrgs.length === 0;
+
+      // researchers
+      base.publicResearchers = approvedResearchers.map(r => ({ name: r.name, country: r.country, institution: r.institution, initials: this.initials(r.name), groupName: this.groupName(db, r.group) }));
+      base.noPublicResearchers = approvedResearchers.length === 0;
+
+      // contact
+      base.contact = st.contact; base.onContactName = this.onContactName; base.onContactEmail = this.onContactEmail; base.onContactMessage = this.onContactMessage; base.sendContact = this.sendContact;
+
+      // search
+      base.searchQuery = st.searchQuery; base.onSearchQuery = this.onSearchQuery;
+      const sq = (st.searchQuery || '').trim().toLowerCase();
+      if (sq) {
+        const res = [];
+        publishedDiseases.filter(d => d.name.toLowerCase().includes(sq)).forEach(d => res.push({ type: 'Disease', title: d.name, sub: 'Published record', go: this.openPublicDisease(d.id) }));
+        allOrgs.filter(o => o.name.toLowerCase().includes(sq)).slice(0, 8).forEach(o => res.push({ type: 'Organization', title: o.name, sub: [o.city, o.country].filter(Boolean).join(', '), go: this.navOrgs }));
+        approvedResearchers.filter(r => r.name.toLowerCase().includes(sq) || (r.institution||'').toLowerCase().includes(sq)).forEach(r => res.push({ type: 'Researcher', title: r.name, sub: r.institution, go: this.navResearchers }));
+        base.searchResults = res; base.hasSearchResults = res.length > 0;
+        base.searchEmpty = res.length === 0; base.searchEmptyMsg = 'No results for "' + st.searchQuery + '".';
+      } else {
+        base.searchResults = []; base.hasSearchResults = false; base.searchEmpty = true; base.searchEmptyMsg = 'Start typing to search published diseases, organizations and researchers.';
+      }
+    }
+
+    // ---- researcher dashboard / submissions data ----
+    const myGroupId = st.session && role === 'researcher' ? (db.researchers.find(r => r.id === st.session.userId) || {}).group : null;
+    const myDiseases = db.diseases.filter(d => d.group && d.group === myGroupId);
+    const buildDiseaseCard = (d) => {
+      const sm = this.statusMeta(d.status); const stats = this.diseaseFieldStats(d);
+      const cta = d.status === 'submitted' ? 'View' : (d.status === 'revision' ? 'Revise' : (d.status === 'published' ? 'View' : 'Continue editing'));
+      return { name: d.name, statusLabel: sm.label, badgeStyle: sm.style, groupName: this.groupName(db, d.group), memberLine: this.memberLine(db, d.group), updatedStr: this.relTime(d.updatedAt), pct: stats.pct, version: d.version, cta, adminCta: d.status === 'submitted' ? 'Review' : 'Open', open: this.openWorkspace(d.id), submittedBy: d.submittedBy || '—' };
+    };
+    base.myDiseases = myDiseases.map(buildDiseaseCard);
+    base.noMyDiseases = myDiseases.length === 0;
+    base.rs = { assigned: myDiseases.length, inProgress: myDiseases.filter(d => d.status === 'in-progress' || d.status === 'revision' || d.status === 'draft').length, submitted: myDiseases.filter(d => d.status === 'submitted').length, published: myDiseases.filter(d => d.status === 'published').length };
+
+    // ---- admin dashboards ----
+    base.as = { pendingReviews: reviewCount, pendingResearchers, totalDiseases: db.diseases.length, published: db.diseases.filter(d => d.status === 'published').length };
+    {
+      const statusDefs = [['draft','Draft','#9aa29e'],['in-progress','In progress','#d97706'],['submitted','Submitted','#2563eb'],['revision','Revision','#c2410c'],['approved','Approved','#16a34a'],['published','Published','#0f766e']];
+      const total = db.diseases.length || 1;
+      base.statusChart = statusDefs.map(([key, label, color]) => { const count = db.diseases.filter(d => d.status === key).length; return { label, color, count, pct: Math.round(count / total * 100) }; }).filter(r => r.count > 0);
+      if (!base.statusChart.length) base.statusChart = [{ label: 'No diseases', color: '#d2d6cf', count: 0, pct: 0 }];
+      const allO = this.collectOrgs(db);
+      base.as.orgs = allO.length;
+      base.as.countries = new Set(allO.map(o => o.country).filter(Boolean)).size;
+      base.as.researchers = db.researchers.filter(r => r.status === 'approved').length;
+      const pcts = db.diseases.map(d => this.diseaseFieldStats(d).pct);
+      base.as.avgComplete = pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : 0;
+    }
+    base.reviewQueue = db.diseases.filter(d => d.status === 'submitted').map(buildDiseaseCard);
+    base.noReviewQueue = base.reviewQueue.length === 0;
+    base.recentAudit = (db.auditLog || []).slice(0, 6).map(a => ({ user: a.user, action: a.action.toLowerCase(), entity: a.entity === '—' ? '' : a.entity, when: this.relTime(a.ts) }));
+    base.allDiseases = db.diseases.map(d => { const c = buildDiseaseCard(d); return { ...c, slug: d.slug, group: d.group || '', onAssign: this.assignGroup(d.id) }; });
+    base.groupOptions = db.groups.map(g => ({ id: g.id, name: g.name }));
+
+    // ---- researchers table ----
+    base.researchers = db.researchers.map(r => {
+      const map = { pending: ['Pending', '#b45309', '#fbf0df'], approved: ['Approved', '#15803d', '#e7f3ea'], rejected: ['Rejected', '#9aa29e', '#eef0ec'] };
+      const m = map[r.status] || map.pending;
+      return { name: r.name, email: r.email, institution: r.institution, country: r.country, initials: this.initials(r.name), statusLabel: m[0], badgeStyle: `display:inline-flex;font-size:11.5px;font-weight:700;padding:4px 11px;border-radius:999px;color:${m[1]};background:${m[2]};`, isPending: r.status === 'pending', isApproved: r.status === 'approved', groupName: r.group ? this.groupName(db, r.group) : '', approve: this.approveResearcher(r.id), reject: this.rejectResearcher(r.id) };
+    });
+
+    // ---- schema viewer ----
+    let totalFields = 0;
+    base.schemaModules = this.MODULES.map(m => {
+      let fields = [], count = 0;
+      if (m.type === 'fields') { m.groups.forEach(g => g.fields.forEach(f => { fields.push(f.key); count++; })); }
+      else { fields = m.columns; count = m.columns.length; }
+      if (m.type === 'fields') totalFields += count;
+      return { n: m.n, name: m.name, blurb: m.blurb, count: m.type === 'fields' ? count : (count + ' columns'), fields };
+    });
+    base.totalFields = this.MODULES.filter(m => m.type === 'fields').reduce((s, m) => s + m.groups.reduce((a, g) => a + g.fields.length, 0), 0);
+
+    // ---- audit log ----
+    base.auditRows = (db.auditLog || []).map(a => ({ when: this.dt(a.ts), user: a.user, role: a.role, action: a.action, entity: a.entity, detail: a.detail }));
+
+    // ---- workspace ----
+    if (v === 'workspace' && st.activeDiseaseId) {
+      const d = db.diseases.find(x => x.id === st.activeDiseaseId);
+      if (d) {
+        const sm = this.statusMeta(d.status); const stats = this.diseaseFieldStats(d);
+        const editable = role === 'admin' || ['draft', 'in-progress', 'revision'].includes(d.status);
+        const readOnly = !editable;
+        base.wsDisease = { name: d.name, slug: d.slug, statusLabel: sm.label, badgeStyle: sm.style, groupName: this.groupName(db, d.group), version: d.version, pct: stats.pct };
+        base.wsEditable = editable; base.wsReadOnly = readOnly;
+        base.wsIsReviewer = role === 'admin';
+        base.wsCanSubmit = role === 'researcher' && editable;
+        base.wsSaveState = 'All changes saved';
+        base.wsLockedNotice = role === 'researcher' && ['submitted', 'approved'].includes(d.status);
+        base.wsSubmit = this.submitForReview; base.wsApprove = this.approve; base.wsPublish = this.publish; base.wsRequestRevision = this.requestRevision;
+        base.backFromWorkspace = this.backFromWorkspace;
+        base.historyOpen = st.historyOpen; base.toggleHistory = this.toggleHistory;
+        const versions = d.versions || [];
+        base.wsVersionCount = versions.length;
+        base.wsNoVersions = versions.length === 0;
+        base.wsVersions = versions.map(ver => ({
+          version: ver.version, action: ver.action, pct: ver.pct, by: ver.by, when: this.dt(ver.ts),
+          noteSuffix: ver.note ? ' · ' + ver.note : '',
+          canRestore: role === 'admin' || ['draft', 'in-progress', 'revision'].includes(d.status)
+        }));
+        versions.forEach((ver, i) => { base.wsVersions[i].restore = this.restoreVersion(d.id, ver.id); });
+        base.customLabel = st.customLabel; base.onCustomLabel = this.onCustomLabel; base.addCustomField = this.addCustomField;
+        base.addRow = this.addRow;
+        base.reviewComment = st.reviewComment; base.onReviewComment = this.onReviewComment; base.addComment = this.addComment;
+
+        // module tabs
+        base.moduleTabs = this.MODULES.map(m => {
+          const active = m.id === st.activeModule; const mstat = this.moduleStats(d, m);
+          return { n: m.n, name: m.name, go: this.setModule(m.id), style: this.moduleTabStyle(active), numBg: active ? '#0f766e' : '#eef0ec', numColor: active ? '#fff' : '#6b7280', showPct: m.type === 'fields', pct: mstat.pct };
+        });
+
+        const mod = this.MODULES.find(m => m.id === st.activeModule);
+        base.activeMod = { n: mod.n, name: mod.name, blurb: mod.blurb, isFields: mod.type === 'fields', isTable: mod.type === 'table' };
+
+        if (mod.type === 'fields') {
+          const items = [];
+          const data = d.modules[mod.id] || {};
+          const fieldBg = readOnly ? '#f7f8f6' : '#fff';
+          const buildRecords = (recs, onUpd, onRem) => {
+            const multi = recs.length > 1;
+            const evColors = { '': '#9aa29e', 'Established': '#15803d', 'Peer-reviewed': '#0f766e', 'Preprint': '#b45309', 'Expert opinion': '#6b7280', 'Preliminary': '#c2410c' };
+            return recs.map((rec, ri) => ({
+              num: ri + 1, showHeader: multi, showRemove: !readOnly && multi,
+              value: rec.value || '', source: rec.source || '', refs: rec.refs || '',
+              doi: rec.doi || '', pmid: rec.pmid || '', evidence: rec.evidence || '',
+              evidenceColor: evColors[rec.evidence || ''] || '#1a1d1c', fieldBg,
+              wrapStyle: ri > 0 ? 'padding-top:12px;margin-top:10px;border-top:1px dashed #e4e6e3;' : '',
+              onValue: (e) => onUpd(ri, 'value', e.target.value),
+              onSource: (e) => onUpd(ri, 'source', e.target.value),
+              onRefs: (e) => onUpd(ri, 'refs', e.target.value),
+              onDoi: (e) => onUpd(ri, 'doi', e.target.value),
+              onPmid: (e) => onUpd(ri, 'pmid', e.target.value),
+              onEvidence: (e) => onUpd(ri, 'evidence', e.target.value),
+              onRemove: () => onRem(ri)
+            }));
+          };
+          mod.groups.forEach(g => {
+            items.push({ isSection: true, isField: false, label: g.label });
+            g.fields.forEach(f => {
+              let recs = this.normRecords(data[f.key]);
+              if (recs.length === 0) recs = [{ value: '', source: '', refs: '' }];
+              const single = f.key === 'Disease_Name';
+              if (single) recs = [recs[0]];
+              items.push({
+                isSection: false, isField: true, key: f.key, label: f.label,
+                showAdd: !readOnly && !single,
+                records: buildRecords(recs,
+                  (ri, part, val) => this.updateFieldRecord(d.id, mod.id, f.key, ri, part, val),
+                  (ri) => this.removeFieldRecord(d.id, mod.id, f.key, ri)),
+                onAdd: () => this.addFieldRecord(d.id, mod.id, f.key)
+              });
+            });
+          });
+          const custom = d.custom[mod.id] || [];
+          if (custom.length) {
+            items.push({ isSection: true, isField: false, label: 'Custom fields' });
+            custom.forEach((cf, ci) => {
+              let recs = this.normCustom(cf);
+              if (recs.length === 0) recs = [{ value: '', source: '', refs: '' }];
+              items.push({
+                isSection: false, isField: true, key: 'custom', label: cf.label,
+                showAdd: !readOnly,
+                records: buildRecords(recs,
+                  (ri, part, val) => this.updateCustomRecord(d.id, mod.id, ci, ri, part, val),
+                  (ri) => this.removeCustomRecord(d.id, mod.id, ci, ri)),
+                onAdd: () => this.addCustomRecord(d.id, mod.id, ci)
+              });
+            });
+          }
+          base.formItems = items;
+          base.tableCols = []; base.tableRows = []; base.noTableRows = false;
+        } else {
+          base.formItems = [];
+          base.tableCols = mod.columns;
+          const rows = d.tables[mod.id] || [];
+          base.tableRows = rows.map((row, idx) => ({
+            cells: mod.columns.map(col => ({ value: row[col] || '', onChange: (e) => this.updateCell(d.id, mod.id, idx, col, e.target.value) }))
+          }));
+          base.noTableRows = rows.length === 0;
+        }
+
+        base.wsShowComments = true;
+        base.wsComments = (d.comments || []).map(c => ({ author: c.author, text: c.text, when: this.relTime(c.ts) }));
+        base.wsNoComments = (d.comments || []).length === 0;
+      }
+    }
+
+    return base;
+  }
+}
+</script>
+</body>
+</html>

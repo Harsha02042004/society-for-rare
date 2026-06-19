@@ -1,0 +1,1469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Society for Rare · Awareness, Advocacy & Community</title>
+<meta name="description" content="A non-profit research community building the world's most usable open atlas of rare diseases. Awareness, Advocacy & Community." />
+
+<!-- OpenGraph / Twitter -->
+<meta property="og:title" content="Society for Rare" />
+<meta property="og:description" content="Building a world where no rare disease is invisible." />
+<meta property="og:image" content="https://placehold.co/1200x630/1F4E5F/F8F8F2?text=Society+for+Rare" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Society for Rare" />
+<meta name="twitter:description" content="Building a world where no rare disease is invisible." />
+
+<!--
+  DATA SOURCES — replace before deploy
+   1. SHEET_CSV_URL — publish master Google Sheet as CSV (tab=Labs_Universities)
+   2. NEWSLETTER_FORM_ACTION — Mailchimp / Buttondown free-tier URL
+   3. COHORT_FORM_URL — Tally or Google Form URL
+   4. LOGO_SVG_PATH — replace inline placeholder SVG with real logo file
+   5. EDITORIAL_BOARD_LOGOS — array of {name, src} for institutional logos
+   6. SAMPLE_PINS — remove once SHEET_CSV_URL returns real data
+-->
+
+<!-- Tailwind via CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Google Fonts (Cormorant Garamond + Inter + JetBrains Mono) -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<!-- Leaflet + MarkerCluster -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+<style>
+  :root{
+    --teal:#1F4E5F;
+    --orange:#E89B2C;
+    --purple:#5B3F8F;
+    --bg:#F8F8F2;
+    --glow-a:#D8E6DD; /* sage */
+    --glow-b:#D2DDE6; /* sky */
+    --glow-c:#E0DCE8; /* lavender */
+    --ink:#0E1116;
+    --hairline:#9AA4B0;
+    --star:#3A3F47;
+    --cream:#F0EDE5;
+  }
+
+  html,body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Cormorant Garamond","Iowan Old Style","Palatino Linotype",Georgia,serif;
+    font-weight:400;
+    line-height:1.6;
+    font-size:18px;
+  }
+
+  /* Background recipe — applied to <body> so it persists across hash routes */
+  body::before{
+    content:"";
+    position:fixed; inset:0; z-index:-2;
+    background:
+      radial-gradient(1100px 780px at 8% 6%,  var(--glow-a) 0%, rgba(216,230,221,0) 60%),
+      radial-gradient(1200px 900px at 92% 48%, var(--glow-b) 0%, rgba(210,221,230,0) 60%),
+      radial-gradient(1000px 800px at 70% 100%, var(--glow-c) 0%, rgba(224,220,232,0) 60%),
+      var(--bg);
+  }
+  /* Sparkle field — 6 four-point stars per page, fixed */
+  body::after{
+    content:"";
+    position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background-image:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><path fill='%233A3F47' d='M7 0 L8 6 L14 7 L8 8 L7 14 L6 8 L0 7 L6 6 Z'/></svg>"),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 14 14'><path fill='%233A3F47' d='M7 0 L8 6 L14 7 L8 8 L7 14 L6 8 L0 7 L6 6 Z'/></svg>"),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 14 14'><path fill='%233A3F47' d='M7 0 L8 6 L14 7 L8 8 L7 14 L6 8 L0 7 L6 6 Z'/></svg>");
+    background-repeat: no-repeat;
+    background-position:
+      14% 22%, 86% 14%, 22% 78%, 78% 64%, 48% 8%, 60% 92%;
+    opacity:.55;
+  }
+
+  /* Type system */
+  .display, h1, h2, h3, .section-eyebrow{
+    font-family:"Cormorant Garamond","Iowan Old Style",Georgia,serif;
+    font-weight:600;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    color:var(--ink);
+    line-height:1.12;
+  }
+  h1{ font-size:clamp(2.4rem, 4.4vw + 0.6rem, 4.4rem); }
+  h2{ font-size:clamp(1.8rem, 2.4vw + 0.8rem, 2.6rem); }
+  h3{ font-size:clamp(1.25rem, 1vw + 0.9rem, 1.55rem); }
+  .ui, nav, button, .nav, .small-label, .chip, .footer-col, .pill, input, select, textarea, label{
+    font-family:"Inter",ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  .mono{ font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace; }
+
+  .section-eyebrow{
+    font-size:0.78rem; letter-spacing:0.22em; color:var(--teal);
+  }
+
+  /* Orange section divider underline (≤2/page) */
+  .ul-orange{
+    position:relative; display:inline-block;
+  }
+  .ul-orange::after{
+    content:""; position:absolute; left:0; right:0; bottom:-10px; height:2px;
+    background:var(--orange);
+  }
+
+  /* Orbital ellipse (decorative, near top-left section heading) */
+  .orbit-wrap{ position:relative; }
+  .orbit{
+    position:absolute; left:-72px; top:-26px; width:230px; height:80px;
+    border:1px solid var(--hairline); border-radius:50%;
+    transform:rotate(-12deg); pointer-events:none; opacity:.7;
+  }
+  .orbit::before{
+    content:""; position:absolute; right:-3px; top:30px; width:10px; height:10px;
+    background:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 14 14'><path fill='%233A3F47' d='M7 0 L8 6 L14 7 L8 8 L7 14 L6 8 L0 7 L6 6 Z'/></svg>") center/contain no-repeat;
+  }
+
+  /* Buttons */
+  .btn{
+    display:inline-flex; align-items:center; gap:.55rem;
+    padding:.78rem 1.25rem; border-radius:2px; font-weight:500;
+    font-size:.95rem; letter-spacing:.02em; transition:transform .15s ease, background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .btn:focus-visible{ outline:2px solid var(--orange); outline-offset:3px; }
+  .btn-primary{ background:var(--teal); color:#fff; border:1px solid var(--teal); }
+  .btn-primary:hover{ background:#163a47; }
+  .btn-secondary{ background:transparent; color:var(--teal); border:1px solid var(--teal); }
+  .btn-secondary:hover{ background:rgba(31,78,95,.06); }
+  .btn-purple{ background:var(--purple); color:#fff; border:1px solid var(--purple); }
+  .btn-purple:hover{ background:#4a3275; }
+  .btn-ghost{ background:transparent; color:var(--ink); border:1px solid var(--hairline); }
+  .btn-ghost:hover{ border-color:var(--ink); }
+
+  a.link{ color:var(--teal); text-decoration:none; border-bottom:1px solid rgba(31,78,95,.35); }
+  a.link:hover{ border-bottom-color:var(--teal); }
+
+  /* Cards */
+  .card{
+    background: rgba(255,255,255,0.55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border:1px solid rgba(154,164,176,.35);
+    border-radius:3px;
+  }
+  .card-solid{ background:#fff; border:1px solid rgba(154,164,176,.35); border-radius:3px; }
+
+  /* Hairline rule */
+  .rule{ height:1px; background:var(--hairline); opacity:.5; }
+
+  /* Pillar star */
+  .pillar-star{ width:18px; height:18px; display:inline-block;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'><path fill='%231F4E5F' d='M7 0 L8 6 L14 7 L8 8 L7 14 L6 8 L0 7 L6 6 Z'/></svg>") center/contain no-repeat;
+  }
+
+  /* Nav */
+  .navbar{ transition: background .25s ease, border-color .25s ease, backdrop-filter .25s ease; }
+  .navbar.scrolled{ background:rgba(248,248,242,.85); backdrop-filter:blur(8px); border-bottom:1px solid rgba(154,164,176,.4); }
+  .nav-link{ color:var(--ink); font-size:.92rem; font-weight:500; padding:.4rem .15rem; border-bottom:1px solid transparent; }
+  .nav-link:hover{ color:var(--teal); }
+  .nav-link.active{ color:var(--teal); border-bottom-color:var(--orange); }
+
+  /* Page transitions */
+  .page{ display:none; }
+  .page.active{ display:block; animation: fade .35s ease; }
+  @keyframes fade { from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
+
+  /* Atlas */
+  #atlas-map{ height:560px; border-radius:3px; border:1px solid rgba(154,164,176,.5); background:#eef2f3; }
+  #atlas-preview-map{ height:380px; border-radius:3px; border:1px solid rgba(154,164,176,.5); background:#eef2f3; }
+  #disease-map{ height:340px; border-radius:3px; border:1px solid rgba(154,164,176,.5); background:#eef2f3; }
+  .leaflet-container{ font-family:"Inter",sans-serif; }
+
+  .pin-dot{
+    width:18px; height:18px; border-radius:999px; background:var(--teal);
+    box-shadow:0 0 0 3px rgba(255,255,255,.85), 0 0 0 4px rgba(31,78,95,.35);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .pin-dot::after{ content:""; width:6px; height:6px; border-radius:999px; background:#fff; }
+
+  /* Cluster custom */
+  .cluster-icon{
+    background:var(--teal); color:#fff; border-radius:999px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:"Inter",sans-serif; font-weight:600; font-size:.85rem;
+    box-shadow:0 0 0 4px rgba(31,78,95,.18);
+  }
+
+  /* Inputs */
+  input[type="text"], input[type="email"], textarea, select{
+    background:rgba(255,255,255,.7);
+    border:1px solid rgba(154,164,176,.6);
+    border-radius:2px;
+    padding:.65rem .8rem;
+    font-size:.95rem;
+    width:100%;
+    color:var(--ink);
+  }
+  input:focus, textarea:focus, select:focus{
+    outline:none; border-color:var(--teal); box-shadow:0 0 0 3px rgba(31,78,95,.15);
+  }
+
+  .chip{
+    display:inline-flex; align-items:center; gap:.4rem;
+    padding:.35rem .7rem; border-radius:999px;
+    border:1px solid rgba(154,164,176,.6); background:rgba(255,255,255,.5);
+    font-size:.78rem; color:var(--ink); cursor:pointer; user-select:none;
+    letter-spacing:.02em;
+  }
+  .chip:hover{ border-color:var(--teal); color:var(--teal); }
+  .chip.active{ background:var(--teal); color:#fff; border-color:var(--teal); }
+
+  /* Stat callouts (series detail) */
+  .stat{
+    padding:1.2rem 1.25rem;
+    border:1px solid rgba(154,164,176,.4);
+    border-radius:3px;
+  }
+  .stat .num{ font-family:"Cormorant Garamond",serif; font-weight:600; font-size:2.4rem; line-height:1; color:var(--teal); }
+  .stat-cream{ background:var(--cream); }
+  .stat-teal{ background:var(--teal); color:#fff; border-color:transparent;}
+  .stat-teal .num{ color:#fff; }
+  .stat-purple{ background:var(--purple); color:#fff; border-color:transparent;}
+  .stat-purple .num{ color:#fff; }
+  .stat-grey{ background:#ECECEC; }
+
+  /* Logo placeholder */
+  .logo-mark{
+    display:inline-flex; align-items:center; gap:.6rem;
+    padding:.4rem .65rem; background:#fff;
+    border:1px solid rgba(154,164,176,.45);
+    border-radius:2px;
+  }
+  .logo-text{
+    font-family:"Cormorant Garamond",serif; font-weight:700;
+    text-transform:uppercase; letter-spacing:.18em; font-size:.82rem; color:var(--teal);
+  }
+  .logo-glyph{ width:22px; height:22px; flex:0 0 auto;}
+
+  /* Hero placeholder image stripe */
+  .placeholder-img{
+    background:
+      repeating-linear-gradient(135deg, rgba(31,78,95,.07) 0 14px, rgba(31,78,95,.02) 14px 28px),
+      var(--cream);
+    border:1px solid rgba(154,164,176,.45);
+    color: rgba(14,17,22,.55);
+    font-family:"JetBrains Mono",monospace; font-size:.8rem;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+  }
+
+  /* Mobile menu */
+  .mobile-menu{ display:none; }
+  .mobile-menu.open{ display:block; }
+
+  /* TOC sidebar */
+  .toc a{ display:block; font-size:.85rem; color:var(--ink); padding:.3rem 0; border-left:1px solid rgba(154,164,176,.5); padding-left:.7rem; }
+  .toc a:hover{ color:var(--teal); border-left-color:var(--teal); }
+  .toc a.active{ color:var(--teal); border-left-color:var(--orange); font-weight:500; }
+
+  /* Series detail prose */
+  .prose h2{ margin-top:2.4rem; margin-bottom:.8rem; }
+  .prose p{ margin-bottom:1rem; max-width:68ch; }
+  .prose ul{ margin-bottom:1rem; padding-left:1.2rem; list-style:disc; }
+  .prose ul li{ margin-bottom:.3rem; }
+  .prose blockquote{
+    border-left:3px solid var(--orange); padding-left:1rem; margin:1.4rem 0;
+    color:rgba(14,17,22,.8); font-style:italic;
+  }
+
+  /* Editorial board logo box */
+  .ed-logo{
+    height:72px; display:flex; align-items:center; justify-content:center;
+    border:1px solid rgba(154,164,176,.5);
+    color:rgba(14,17,22,.55);
+    font-family:"Inter",sans-serif; font-weight:600; letter-spacing:.08em; font-size:.85rem;
+    background:rgba(255,255,255,.45);
+    filter: grayscale(1);
+    text-transform:uppercase;
+  }
+
+  /* Footer */
+  footer{ background:rgba(14,17,22,0.03); border-top:1px solid rgba(154,164,176,.4); }
+
+  /* small accents */
+  .accent-bar{ width:48px; height:2px; background:var(--orange); }
+
+  /* model diagram */
+  .model-step{ position:relative; padding:1.2rem 1.1rem; border:1px solid rgba(154,164,176,.5); background:rgba(255,255,255,.55); border-radius:3px; }
+  .model-arrow{ display:flex; align-items:center; justify-content:center; color:var(--teal); font-weight:600; }
+
+  /* Prevent map z-index over nav */
+  .leaflet-pane, .leaflet-top, .leaflet-bottom { z-index:400 !important; }
+
+  @media (max-width: 768px){
+    .orbit{ display:none; }
+    body::after{
+      background-position:
+        14% 16%, 88% 10%, 12% 70%, 84% 56%, 50% 6%, 60% 96%;
+    }
+  }
+</style>
+</head>
+
+<body class="antialiased">
+
+<!-- ============== NAV ============== -->
+<header id="navbar" class="navbar fixed top-0 inset-x-0 z-50">
+  <div class="max-w-7xl mx-auto flex items-center justify-between px-5 md:px-8 h-16">
+    <a href="#home" class="flex items-center gap-3" aria-label="Society for Rare home">
+      <!-- LOGO_SVG_PATH: replace this placeholder with the real DNA-helix logo file -->
+      <span class="logo-mark">
+        <svg class="logo-glyph" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="16" cy="16" r="15" fill="none" stroke="#1F4E5F" stroke-width="1.5"/>
+          <path d="M9 8 C 22 12, 22 20, 9 24" fill="none" stroke="#1F4E5F" stroke-width="1.5"/>
+          <path d="M23 8 C 10 12, 10 20, 23 24" fill="none" stroke="#5B3F8F" stroke-width="1.5"/>
+          <line x1="11" y1="11" x2="21" y2="11" stroke="#E89B2C" stroke-width="1.2"/>
+          <line x1="10" y1="16" x2="22" y2="16" stroke="#E89B2C" stroke-width="1.2"/>
+          <line x1="11" y1="21" x2="21" y2="21" stroke="#E89B2C" stroke-width="1.2"/>
+        </svg>
+        <span class="logo-text">Society for Rare</span>
+      </span>
+    </a>
+
+    <nav class="hidden md:flex items-center gap-7" aria-label="Primary">
+      <a class="nav-link" href="#home" data-route="home">Home</a>
+      <a class="nav-link" href="#atlas" data-route="atlas">Atlas</a>
+      <a class="nav-link" href="#series" data-route="series">Series</a>
+      <a class="nav-link" href="#diseases" data-route="diseases">Diseases</a>
+      <a class="nav-link" href="#about" data-route="about">About</a>
+      <a class="nav-link" href="#contact" data-route="contact">Contact</a>
+    </nav>
+
+    <button id="mobile-toggle" class="md:hidden p-2 -mr-2" aria-label="Open menu" aria-expanded="false">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M3 7h18M3 12h18M3 17h18" stroke="#0E1116" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Mobile menu -->
+  <div id="mobile-menu" class="mobile-menu md:hidden border-t border-[rgba(154,164,176,.4)] bg-[rgba(248,248,242,.96)] backdrop-blur">
+    <div class="px-5 py-4 flex flex-col gap-3">
+      <a class="nav-link" href="#atlas">Atlas</a>
+      <a class="nav-link" href="#home">Home</a>
+      <a class="nav-link" href="#series">Series</a>
+      <a class="nav-link" href="#diseases">Diseases</a>
+      <a class="nav-link" href="#about">About</a>
+      <a class="nav-link" href="#contact">Contact</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="pt-16">
+
+<!-- ============== HOME ============== -->
+<section id="page-home" class="page" aria-labelledby="home-h1" data-screen-label="01 Home">
+
+  <!-- HERO -->
+  <div class="relative">
+    <div class="max-w-6xl mx-auto px-5 md:px-8 pt-20 md:pt-28 pb-20 md:pb-28 text-center">
+      <div class="orbit-wrap inline-block">
+        <span class="orbit" aria-hidden="true"></span>
+        <p class="section-eyebrow mb-6">Awareness · Advocacy · Community</p>
+      </div>
+      <h1 id="home-h1" class="display">Awareness, Advocacy<br/>&amp; Community</h1>
+      <p class="mt-7 text-xl md:text-2xl max-w-2xl mx-auto" style="line-height:1.45">
+        Building a world where no rare disease — and no person living with one — is invisible.
+      </p>
+      <div class="mt-10 flex flex-col sm:flex-row gap-3 justify-center">
+        <a href="#atlas" class="btn btn-primary">Explore the Atlas <span aria-hidden="true">→</span></a>
+        <a href="#series" class="btn btn-secondary">Read the Latest Story</a>
+      </div>
+      <p class="mt-8 text-sm" style="color:rgba(14,17,22,.65); font-family:Inter, sans-serif; letter-spacing:.04em;">
+        <span class="mono" style="color:var(--teal)">/</span>
+        One Week, One Rare Disease — now in <span style="color:var(--teal); font-weight:600">Week 4: Thalassemia</span>
+      </p>
+    </div>
+  </div>
+
+  <!-- THREE PILLARS -->
+  <div class="max-w-6xl mx-auto px-5 md:px-8 py-16">
+    <div class="orbit-wrap mb-10">
+      <p class="section-eyebrow"><span class="ul-orange">The Three Pillars</span></p>
+    </div>
+    <div class="grid md:grid-cols-3 gap-6">
+      <article class="card p-7">
+        <span class="pillar-star" aria-hidden="true"></span>
+        <h3 class="mt-4">Awareness</h3>
+        <div class="accent-bar mt-2 mb-4"></div>
+        <p>Reaching wide audiences with rigorous, accessible rare-disease content — every week, every disease, in plain language.</p>
+      </article>
+      <article class="card p-7">
+        <span class="pillar-star" aria-hidden="true"></span>
+        <h3 class="mt-4">Advocacy</h3>
+        <div class="accent-bar mt-2 mb-4"></div>
+        <p>Tagging the orgs, citing the science, naming the gaps. Turning quiet research into a public, navigable record.</p>
+      </article>
+      <article class="card p-7">
+        <span class="pillar-star" aria-hidden="true"></span>
+        <h3 class="mt-4">Community</h3>
+        <div class="accent-bar mt-2 mb-4"></div>
+        <p>Twenty-five researchers. Six working groups. One open atlas — built in public, by people who don't look away.</p>
+      </article>
+    </div>
+  </div>
+
+  <!-- ATLAS PREVIEW -->
+  <div class="max-w-6xl mx-auto px-5 md:px-8 py-12">
+    <div class="grid md:grid-cols-12 gap-8 items-center">
+      <div class="md:col-span-5">
+        <p class="section-eyebrow mb-3">The Atlas</p>
+        <h2>Every lab. Every NGO. Every pin.</h2>
+        <p class="mt-5 text-lg" style="line-height:1.55;">
+          Every lab and NGO becomes a pin on this map. Your work becomes infrastructure — searchable, citeable, and openly maintained.
+        </p>
+        <a href="#atlas" class="btn btn-primary mt-6">Explore the full atlas <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="md:col-span-7">
+        <div id="atlas-preview-map" role="img" aria-label="Preview of the global rare-disease atlas"></div>
+        <p class="mt-3 text-xs mono" style="color:rgba(14,17,22,.55)">
+          /// preview · 24 institutions across 12 countries
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- LATEST IN THE SERIES -->
+  <div class="max-w-6xl mx-auto px-5 md:px-8 py-16">
+    <div class="orbit-wrap mb-8">
+      <p class="section-eyebrow"><span class="ul-orange">Latest in the Series</span></p>
+    </div>
+    <article class="card grid md:grid-cols-12 overflow-hidden">
+      <div class="md:col-span-5 placeholder-img" style="min-height:280px">
+        [ carousel cover · Thalassemia · Week 4 ]
+      </div>
+      <div class="md:col-span-7 p-8 md:p-10">
+        <p class="text-sm mono" style="color:var(--teal);">Week 04 · 28 Apr 2026 · Hematology Group</p>
+        <h3 class="mt-3">One Week, One Rare Disease<br/>Week 4: Thalassemia</h3>
+        <div class="accent-bar mt-3 mb-4"></div>
+        <p style="line-height:1.55;">
+          Inherited, under-screened, and globally uneven — thalassemia is one of the most common rare diseases nobody talks about. We map who's working on it, what treatment looks like in 2026, and where the gaps still are.
+        </p>
+        <a href="#series/week-4-thalassemia" class="link mt-5 inline-block">Read full report →</a>
+      </div>
+    </article>
+  </div>
+
+  <!-- BY THE NUMBERS -->
+  <div class="max-w-6xl mx-auto px-5 md:px-8 py-16">
+    <p class="section-eyebrow mb-8">By the Numbers</p>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+      <div>
+        <div class="display" style="color:var(--teal); font-size:clamp(2rem,3.6vw,3rem);" data-counter="5">5</div>
+        <p class="text-sm mt-2" style="color:rgba(14,17,22,.7)">Diseases covered</p>
+      </div>
+      <div>
+        <div class="display" style="color:var(--teal); font-size:clamp(2rem,3.6vw,3rem);" data-counter="24">24</div>
+        <p class="text-sm mt-2" style="color:rgba(14,17,22,.7)">Institutions mapped</p>
+      </div>
+      <div>
+        <div class="display" style="color:var(--teal); font-size:clamp(2rem,3.6vw,3rem);" data-counter="12">12</div>
+        <p class="text-sm mt-2" style="color:rgba(14,17,22,.7)">Countries</p>
+      </div>
+      <div>
+        <div class="display" style="color:var(--teal); font-size:clamp(2rem,3.6vw,3rem);" data-counter="25">25</div>
+        <p class="text-sm mt-2" style="color:rgba(14,17,22,.7)">Researchers in the cohort</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDITORIAL BOARD STRIP -->
+  <div class="max-w-6xl mx-auto px-5 md:px-8 py-12">
+    <p class="section-eyebrow mb-6">In Partnership With</p>
+    <!-- EDITORIAL_BOARD_LOGOS: replace these text placeholders with <img> tags -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="ed-logo">IGIB</div>
+      <div class="ed-logo">TIGS</div>
+      <div class="ed-logo">Christ University</div>
+      <div class="ed-logo">IndoUS Rare</div>
+    </div>
+  </div>
+
+  <!-- JOIN COHORT + NEWSLETTER -->
+  <div class="max-w-6xl mx-auto px-5 md:px-8 py-16">
+    <div class="grid md:grid-cols-2 gap-6">
+      <div class="card p-8">
+        <p class="section-eyebrow mb-3">Cohort 2 · Recruiting</p>
+        <h3>Are you a rare-disease researcher?</h3>
+        <div class="accent-bar mt-3 mb-4"></div>
+        <p>We're recruiting Cohort 2. Join 25+ researchers building the most usable open atlas of rare diseases.</p>
+        <!-- COHORT_FORM_URL placeholder -->
+        <a href="https://tally.so/r/PLACEHOLDER" target="_blank" rel="noopener" class="btn btn-purple mt-5">Apply to Cohort 2 <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="card p-8">
+        <p class="section-eyebrow mb-3">Newsletter</p>
+        <h3>One Week, One Rare Disease</h3>
+        <div class="accent-bar mt-3 mb-4"></div>
+        <p>Each week, one rare disease — deeply researched, openly published. No spam.</p>
+        <!-- NEWSLETTER_FORM_ACTION placeholder -->
+        <form action="https://buttondown.email/api/emails/embed-subscribe/PLACEHOLDER" method="post" target="popupwindow" class="mt-5 flex gap-2 flex-col sm:flex-row" onsubmit="event.preventDefault(); alert('Newsletter signup wired in production.');">
+          <label class="sr-only" for="hp-email">Email address</label>
+          <input id="hp-email" type="email" name="email" placeholder="you@somewhere.org" required />
+          <button type="submit" class="btn btn-primary whitespace-nowrap">Subscribe</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ============== ATLAS ============== -->
+<section id="page-atlas" class="page" aria-labelledby="atlas-h1" data-screen-label="02 Atlas">
+  <div class="max-w-7xl mx-auto px-5 md:px-8 py-14">
+    <div class="orbit-wrap mb-3">
+      <span class="orbit" aria-hidden="true"></span>
+      <p class="section-eyebrow">The Atlas</p>
+    </div>
+    <h1 id="atlas-h1" class="display">The Open Map of Rare-Disease Research</h1>
+    <p class="mt-5 max-w-3xl text-lg" style="line-height:1.55;">
+      Labs, NGOs, and patient organisations — published openly, curated by the cohort. Filter by country, by disease, by institution type.
+    </p>
+
+    <p class="mt-6 mono text-xs" style="color:rgba(14,17,22,.6);" id="atlas-summary">
+      /// loading institutions…
+    </p>
+
+    <div class="grid lg:grid-cols-12 gap-6 mt-6">
+      <!-- Sidebar -->
+      <aside class="lg:col-span-3">
+        <div class="card p-5">
+          <button id="filters-toggle" class="lg:hidden btn btn-ghost w-full justify-between mb-4">
+            <span>Filters</span><span aria-hidden="true">▾</span>
+          </button>
+          <div id="filters" class="hidden lg:block">
+            <p class="section-eyebrow mb-3">Type</p>
+            <div id="type-filters" class="flex flex-col gap-2 mb-6">
+              <!-- populated by JS -->
+            </div>
+            <p class="section-eyebrow mb-3">Country</p>
+            <div id="country-filters" class="flex flex-wrap gap-2 mb-6">
+            </div>
+            <p class="section-eyebrow mb-3">Disease</p>
+            <div id="disease-filters" class="flex flex-wrap gap-2 mb-2">
+            </div>
+            <button id="clear-filters" class="btn btn-ghost mt-5 w-full justify-center">Clear filters</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Map -->
+      <div class="lg:col-span-9">
+        <div id="atlas-map" role="application" aria-label="Interactive global atlas of rare-disease institutions"></div>
+        <div class="mt-4 grid sm:grid-cols-3 gap-3 text-sm" style="color:rgba(14,17,22,.7);">
+          <div class="flex items-center gap-2"><span class="pin-dot" aria-hidden="true" style="width:14px;height:14px;"></span> Lab / Research Centre</div>
+          <div class="flex items-center gap-2"><span class="pin-dot" aria-hidden="true" style="width:14px;height:14px; background:#5B3F8F;"></span> NGO / Patient Org</div>
+          <div class="flex items-center gap-2"><span class="pin-dot" aria-hidden="true" style="width:14px;height:14px; background:#E89B2C;"></span> Pharma / Industry</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== SERIES INDEX ============== -->
+<section id="page-series" class="page" aria-labelledby="series-h1" data-screen-label="03 Series">
+  <div class="max-w-6xl mx-auto px-5 md:px-8 py-14">
+    <div class="orbit-wrap mb-3">
+      <span class="orbit" aria-hidden="true"></span>
+      <p class="section-eyebrow">The Series</p>
+    </div>
+    <h1 id="series-h1" class="display">One Week, One Rare Disease</h1>
+    <p class="mt-5 max-w-3xl text-lg" style="line-height:1.55;">
+      An ongoing series. Every disease, deeply researched, openly published.
+    </p>
+
+    <div class="mt-8 flex flex-wrap gap-2" id="series-chips">
+      <!-- chips populated by JS -->
+    </div>
+
+    <div id="series-grid" class="mt-10 grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- cards populated by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- ============== SERIES DETAIL ============== -->
+<section id="page-series-detail" class="page" aria-labelledby="series-detail-h1" data-screen-label="04 Series Detail">
+  <div class="max-w-6xl mx-auto px-5 md:px-8 py-14">
+    <a href="#series" class="link text-sm">← Back to all weeks</a>
+
+    <div class="grid lg:grid-cols-12 gap-10 mt-6">
+      <article class="lg:col-span-8" id="post-body">
+        <!-- populated by JS -->
+      </article>
+
+      <aside class="lg:col-span-4">
+        <div class="card p-5 lg:sticky" style="top:96px;">
+          <p class="section-eyebrow mb-3">On this page</p>
+          <nav class="toc" id="post-toc" aria-label="Table of contents">
+            <!-- populated by JS -->
+          </nav>
+          <div class="rule my-5"></div>
+          <button id="cite-btn" class="btn btn-ghost w-full justify-center">Cite this page</button>
+          <a id="share-li" target="_blank" rel="noopener" class="btn btn-secondary w-full justify-center mt-3">Share on LinkedIn</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============== DISEASES ============== -->
+<section id="page-diseases" class="page" aria-labelledby="diseases-h1" data-screen-label="05 Diseases">
+  <div class="max-w-6xl mx-auto px-5 md:px-8 py-14">
+    <div class="orbit-wrap mb-3">
+      <span class="orbit" aria-hidden="true"></span>
+      <p class="section-eyebrow">The Index</p>
+    </div>
+    <h1 id="diseases-h1" class="display">Diseases with Published Reports</h1>
+    <p class="mt-5 max-w-3xl text-lg" style="line-height:1.55;">
+      Every disease the cohort has covered — drawn live from our master sheet. Click any row for the full report.
+    </p>
+
+    <div class="card mt-10 overflow-hidden">
+      <table class="w-full text-left text-sm">
+        <thead style="background:rgba(31,78,95,.05);">
+          <tr>
+            <th class="p-4 ui font-medium" style="letter-spacing:.06em;">Disease</th>
+            <th class="p-4 ui font-medium" style="letter-spacing:.06em;">Group</th>
+            <th class="p-4 ui font-medium" style="letter-spacing:.06em;">ICD-10</th>
+            <th class="p-4 ui font-medium hidden md:table-cell" style="letter-spacing:.06em;">Prevalence</th>
+            <th class="p-4 ui font-medium" style="letter-spacing:.06em;">Status</th>
+          </tr>
+        </thead>
+        <tbody id="diseases-table-body">
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============== RESEARCH ============== -->
+<section id="page-research" class="page" aria-labelledby="research-h1" data-screen-label="06 Research">
+  <div class="max-w-6xl mx-auto px-5 md:px-8 py-14">
+    <p class="section-eyebrow mb-3">Researcher Portal</p>
+    <h1 id="research-h1" class="display">For the Cohort &amp; Their Partners</h1>
+    <p class="mt-5 max-w-3xl text-lg" style="line-height:1.55;">
+      Published reports, the open dataset, and a request channel for industry-grade reports.
+    </p>
+
+    <div class="grid md:grid-cols-3 gap-6 mt-10">
+      <div class="card p-7">
+        <h3>Open Dataset</h3>
+        <div class="accent-bar mt-3 mb-4"></div>
+        <p>Master sheet of institutions and diseases — published as CSV, updated every Friday.</p>
+        <a href="#atlas" class="link mt-5 inline-block">Browse the atlas →</a>
+      </div>
+      <div class="card p-7">
+        <h3>Published Reports</h3>
+        <div class="accent-bar mt-3 mb-4"></div>
+        <p>Every disease covered in the series, with citations, NCT IDs, and acknowledgements.</p>
+        <a href="#series" class="link mt-5 inline-block">Read the series →</a>
+      </div>
+      <div class="card p-7">
+        <h3>Request a Report</h3>
+        <div class="accent-bar mt-3 mb-4"></div>
+        <p>Pharma, NGO, or institutional partners can request a deep report on any disease in our pipeline.</p>
+        <a href="#contact" class="link mt-5 inline-block">Get in touch →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== ABOUT ============== -->
+<section id="page-about" class="page" aria-labelledby="about-h1" data-screen-label="07 About">
+  <div class="max-w-6xl mx-auto px-5 md:px-8 py-14">
+    <div class="orbit-wrap mb-3">
+      <span class="orbit" aria-hidden="true"></span>
+      <p class="section-eyebrow">About</p>
+    </div>
+    <h1 id="about-h1" class="display">A Community That Doesn't Look Away</h1>
+
+    <div class="grid md:grid-cols-12 gap-10 mt-10">
+      <div class="md:col-span-7">
+        <p class="text-lg" style="line-height:1.6;">
+          We are a community dedicated to raising awareness and advancing understanding of rare diseases. Our mission is to support patients and families, promote education, and encourage research and advocacy that leads to earlier diagnosis, better care, and equitable access to treatment.
+        </p>
+        <p class="mt-5 text-lg" style="line-height:1.6;">
+          We collaborate with students, healthcare professionals, researchers, and advocates to amplify rare-disease voices and create meaningful impact — out of Chennai, in public, in the open.
+        </p>
+      </div>
+      <div class="md:col-span-5">
+        <div class="card p-6">
+          <p class="section-eyebrow mb-3">The Vision</p>
+          <p style="font-family:'Cormorant Garamond',serif; font-style:italic; font-size:1.35rem; line-height:1.4;">
+            "A future in which no rare disease — and no patient living with one — is invisible."
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Model -->
+    <div class="mt-20">
+      <p class="section-eyebrow mb-6"><span class="ul-orange">The Model</span></p>
+      <div class="grid md:grid-cols-9 gap-3 items-stretch">
+        <div class="model-step md:col-span-2">
+          <p class="mono text-xs" style="color:var(--teal)">01</p>
+          <h3 class="text-base mt-1">Researcher Cohort</h3>
+          <p class="text-sm mt-2" style="color:rgba(14,17,22,.7)">25 researchers, 6 working groups.</p>
+        </div>
+        <div class="model-arrow hidden md:flex md:col-span-1" aria-hidden="true">→</div>
+        <div class="model-step md:col-span-2">
+          <p class="mono text-xs" style="color:var(--teal)">02</p>
+          <h3 class="text-base mt-1">Master Sheet</h3>
+          <p class="text-sm mt-2" style="color:rgba(14,17,22,.7)">Diseases, institutions, citations.</p>
+        </div>
+        <div class="model-arrow hidden md:flex md:col-span-1" aria-hidden="true">→</div>
+        <div class="model-step md:col-span-3">
+          <p class="mono text-xs" style="color:var(--teal)">03 → 04</p>
+          <h3 class="text-base mt-1">QC → Public Output</h3>
+          <p class="text-sm mt-2" style="color:rgba(14,17,22,.7)">Mentor sign-off → blog + atlas + report.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Team -->
+    <div class="mt-20">
+      <p class="section-eyebrow mb-6">The Team</p>
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="card p-6">
+          <div class="placeholder-img" style="height:140px; margin-bottom:1rem;">[ portrait ]</div>
+          <h3 class="text-lg">Ernest</h3>
+          <p class="mono text-xs mt-1" style="color:var(--teal)">Founder · Cohort Lead</p>
+        </div>
+        <div class="card p-6">
+          <div class="placeholder-img" style="height:140px; margin-bottom:1rem;">[ portrait ]</div>
+          <h3 class="text-lg">Sir</h3>
+          <p class="mono text-xs mt-1" style="color:var(--teal)">Scientific Mentor</p>
+        </div>
+        <div class="card p-6 flex items-center justify-center text-center">
+          <p style="color:rgba(14,17,22,.6);">Editorial board members<br/>announced in v1 launch.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- How to support -->
+    <div class="mt-20">
+      <p class="section-eyebrow mb-6"><span class="ul-orange">How to Support Us</span></p>
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="card p-7">
+          <h3>Read &amp; Share</h3>
+          <div class="accent-bar mt-3 mb-4"></div>
+          <p>Subscribe to One Week, One Rare Disease. Share a report with one person who needs it.</p>
+        </div>
+        <div class="card p-7">
+          <h3>Contribute as a Researcher</h3>
+          <div class="accent-bar mt-3 mb-4"></div>
+          <p>Cohort 2 is recruiting. Bring a disease, a question, or a dataset.</p>
+          <a href="#contact" class="link mt-4 inline-block">Apply →</a>
+        </div>
+        <div class="card p-7">
+          <h3>Partner as an Institution</h3>
+          <div class="accent-bar mt-3 mb-4"></div>
+          <p>Lab, NGO, or industry — we want your work on the map. Email us; we'll add the pin.</p>
+          <a href="#contact" class="link mt-4 inline-block">Get in touch →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== CONTACT ============== -->
+<section id="page-contact" class="page" aria-labelledby="contact-h1" data-screen-label="08 Contact">
+  <div class="max-w-4xl mx-auto px-5 md:px-8 py-14">
+    <div class="orbit-wrap mb-3">
+      <span class="orbit" aria-hidden="true"></span>
+      <p class="section-eyebrow">Contact</p>
+    </div>
+    <h1 id="contact-h1" class="display">Get in Touch</h1>
+    <p class="mt-5 text-lg" style="line-height:1.55; max-width:60ch;">
+      Researchers, clinicians, families, partners — write us at <a class="link" href="mailto:hello@societyforrare.org">hello@societyforrare.org</a>, or use the form below.
+    </p>
+
+    <form name="contact" method="POST" data-netlify="true" class="card p-8 mt-10 grid gap-5"
+          onsubmit="event.preventDefault(); document.getElementById('contact-thanks').classList.remove('hidden'); this.reset();">
+      <input type="hidden" name="form-name" value="contact" />
+      <div class="grid md:grid-cols-2 gap-5">
+        <label class="block">
+          <span class="text-sm ui font-medium">Name</span>
+          <input type="text" name="name" required class="mt-1.5" autocomplete="name" />
+        </label>
+        <label class="block">
+          <span class="text-sm ui font-medium">Email</span>
+          <input type="email" name="email" required class="mt-1.5" autocomplete="email" />
+        </label>
+      </div>
+
+      <fieldset>
+        <legend class="text-sm ui font-medium">I am a…</legend>
+        <div class="mt-3 grid sm:grid-cols-2 md:grid-cols-3 gap-2">
+          <label class="chip"><input type="radio" name="role" value="researcher" class="mr-1"/> Researcher</label>
+          <label class="chip"><input type="radio" name="role" value="clinician" class="mr-1"/> Clinician</label>
+          <label class="chip"><input type="radio" name="role" value="patient" class="mr-1"/> Patient or family</label>
+          <label class="chip"><input type="radio" name="role" value="pharma" class="mr-1"/> Pharma</label>
+          <label class="chip"><input type="radio" name="role" value="ngo" class="mr-1"/> NGO</label>
+          <label class="chip"><input type="radio" name="role" value="press" class="mr-1"/> Press</label>
+        </div>
+      </fieldset>
+
+      <label class="block">
+        <span class="text-sm ui font-medium">Message</span>
+        <textarea name="message" rows="5" required class="mt-1.5"></textarea>
+      </label>
+
+      <div class="flex items-center justify-between gap-4">
+        <button type="submit" class="btn btn-primary">Send message</button>
+        <p id="contact-thanks" class="hidden text-sm" style="color:var(--teal)">Thanks — we'll write back within a week.</p>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- ============== LEGAL STUBS ============== -->
+<section id="page-privacy" class="page" data-screen-label="09 Privacy">
+  <div class="max-w-3xl mx-auto px-5 md:px-8 py-20">
+    <p class="section-eyebrow mb-3">Legal</p>
+    <h1 class="display">Privacy</h1>
+    <p class="mt-6 text-lg">We collect the minimum needed to publish the atlas and run the newsletter — no Google Analytics, no third-party trackers. A full policy will live here before launch.</p>
+  </div>
+</section>
+<section id="page-terms" class="page" data-screen-label="10 Terms">
+  <div class="max-w-3xl mx-auto px-5 md:px-8 py-20">
+    <p class="section-eyebrow mb-3">Legal</p>
+    <h1 class="display">Terms</h1>
+    <p class="mt-6 text-lg">Content on this site is published under CC BY 4.0 unless noted. Cite us; correct us; share widely. Full terms here before launch.</p>
+  </div>
+</section>
+
+<!-- 404 -->
+<section id="page-404" class="page" data-screen-label="404">
+  <div class="max-w-3xl mx-auto px-5 md:px-8 py-24 text-center">
+    <p class="section-eyebrow mb-3">404</p>
+    <h1 class="display">This page is invisible.</h1>
+    <p class="mt-6 text-lg">Like too many rare diseases. Try the <a href="#home" class="link">homepage</a> or the <a href="#atlas" class="link">atlas</a>.</p>
+  </div>
+</section>
+
+</main>
+
+<!-- ============== FOOTER ============== -->
+<footer class="mt-24">
+  <div class="max-w-7xl mx-auto px-5 md:px-8 py-14 grid md:grid-cols-3 gap-10">
+    <div>
+      <span class="logo-mark">
+        <svg class="logo-glyph" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="16" cy="16" r="15" fill="none" stroke="#1F4E5F" stroke-width="1.5"/>
+          <path d="M9 8 C 22 12, 22 20, 9 24" fill="none" stroke="#1F4E5F" stroke-width="1.5"/>
+          <path d="M23 8 C 10 12, 10 20, 23 24" fill="none" stroke="#5B3F8F" stroke-width="1.5"/>
+          <line x1="11" y1="11" x2="21" y2="11" stroke="#E89B2C" stroke-width="1.2"/>
+          <line x1="10" y1="16" x2="22" y2="16" stroke="#E89B2C" stroke-width="1.2"/>
+          <line x1="11" y1="21" x2="21" y2="21" stroke="#E89B2C" stroke-width="1.2"/>
+        </svg>
+        <span class="logo-text">Society for Rare</span>
+      </span>
+      <p class="mt-5" style="font-style:italic;">Awareness, Advocacy &amp; Community.</p>
+      <p class="mt-2 text-sm" style="color:rgba(14,17,22,.65);">A non-profit research community. Chennai, India.</p>
+    </div>
+    <div>
+      <p class="section-eyebrow mb-4">Site</p>
+      <ul class="grid grid-cols-2 gap-y-2 text-sm ui">
+        <li><a class="nav-link" href="#home">Home</a></li>
+        <li><a class="nav-link" href="#atlas">Atlas</a></li>
+        <li><a class="nav-link" href="#series">Series</a></li>
+        <li><a class="nav-link" href="#diseases">Diseases</a></li>
+        <li><a class="nav-link" href="#research">Research</a></li>
+        <li><a class="nav-link" href="#about">About</a></li>
+        <li><a class="nav-link" href="#contact">Contact</a></li>
+        <li><a class="nav-link" href="#privacy">Privacy</a></li>
+        <li><a class="nav-link" href="#terms">Terms</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="section-eyebrow mb-4">Find Us</p>
+      <ul class="text-sm ui flex flex-col gap-2">
+        <li><a class="link" href="https://linkedin.com/company/society-for-rare" target="_blank" rel="noopener">LinkedIn — Society For Rare</a></li>
+        <li><a class="link" href="https://instagram.com/societyforrare" target="_blank" rel="noopener">Instagram — @societyforrare</a></li>
+        <li><a class="link" href="https://linktr.ee/societyforrare" target="_blank" rel="noopener">Linktree — linktr.ee/societyforrare</a></li>
+        <li><a class="link" href="mailto:hello@societyforrare.org">hello@societyforrare.org</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="rule"></div>
+  <div class="max-w-7xl mx-auto px-5 md:px-8 py-6 text-xs flex flex-wrap items-center justify-between gap-3" style="color:rgba(14,17,22,.6); font-family:Inter,sans-serif;">
+    <p>© 2026 Society for Rare · Chennai, India</p>
+    <p class="mono">/// built in public · CC BY 4.0</p>
+  </div>
+</footer>
+
+<!-- ============== APP SCRIPT ============== -->
+<script>
+/* ---------- Data: sample pins (SAMPLE_PINS — remove on real-data wiring) ---------- */
+const SAMPLE_PINS = [
+  { name:"Christ University Genetics Lab", type:"lab",   country:"India",  city:"Bengaluru",   lat:12.9352, lng:77.6055, disease:"Thalassemia", focus:"Hemoglobinopathies screening", url:"https://example.org" },
+  { name:"Society for Rare HQ",            type:"ngo",   country:"India",  city:"Chennai",     lat:13.0827, lng:80.2707, disease:"Multiple",    focus:"Open atlas + cohort",          url:"https://societyforrare.org" },
+  { name:"IGIB",                            type:"lab",   country:"India",  city:"Delhi",       lat:28.6650, lng:77.2200, disease:"Sickle Cell", focus:"Genomic medicine",             url:"https://igib.res.in" },
+  { name:"Broad Institute Rare Disease",   type:"lab",   country:"USA",    city:"Cambridge MA", lat:42.3625, lng:-71.0865,disease:"ALL & CLL",   focus:"Functional genomics",          url:"https://broadinstitute.org" },
+  { name:"MDUK · Oxford Node",             type:"ngo",   country:"UK",     city:"Oxford",      lat:51.7548, lng:-1.2544, disease:"Paget's Disease", focus:"Patient registry",         url:"https://example.org" },
+  { name:"Sickle Cell Africa Network",     type:"ngo",   country:"South Africa", city:"Cape Town", lat:-33.9249, lng:18.4241, disease:"Sickle Cell", focus:"Newborn screening",     url:"https://example.org" },
+  { name:"USP Centre for Rare Genetics",   type:"lab",   country:"Brazil", city:"São Paulo",   lat:-23.5505, lng:-46.6333,disease:"Thalassemia", focus:"Clinical genetics",            url:"https://example.org" },
+  { name:"Garvan Rare Disease Program",    type:"lab",   country:"Australia", city:"Sydney",   lat:-33.8688, lng:151.2093,disease:"Paget's Disease", focus:"Bone disorders",          url:"https://example.org" },
+];
+
+/* ---------- Blog posts (production: load /content/blog/*.md) ---------- */
+const BLOG_POSTS = [
+  {
+    slug:"week-1-pagets",
+    week:1, date:"7 Apr 2026",
+    disease:"Paget's Disease of Bone",
+    group:"Skeletal Disorders Group",
+    cover:"[ Week 01 · Paget's · cover tile ]",
+    excerpt:"Paget's disease reshapes bone faster than the body can keep up. Underdiagnosed across South Asia — we map the labs working on it and the gap that won't go away.",
+    sections:[
+      {h:"Why this disease",p:["A condition of bone remodeling gone wrong — overactive osteoclasts, weak architecture. Often discovered by accident on an X-ray.","Underdiagnosed in South Asia: the registries that exist are mostly UK, Italy, US."]},
+      {h:"What it looks like",p:["Bone pain, deformity, fractures. Often asymptomatic until a complication appears."]},
+      {h:"How common",p:["Roughly 1–3% in adults over 55 in the UK; almost no published prevalence figures for India. That gap is the story."]},
+      {h:"Current treatment",p:["Bisphosphonates (zoledronic acid) are first-line. Surgery for fractures and joint replacement when bone is too weak to support normal load."]},
+      {h:"What's next",p:["Phase 2 trials of denosumab combinations; better imaging biomarkers."]},
+      {h:"Who's working on it",p:["Christ University Bengaluru (lab), Garvan Sydney (lab), MDUK Oxford Node (NGO). See the map below."]},
+      {h:"How to cite",p:["Society for Rare. (2026). One Week, One Rare Disease — Week 1: Paget's Disease of Bone. societyforrare.org/series/week-1-pagets"]},
+      {h:"References",p:["Ralston SH. NEJM 2013. ·  Cundy T. Bone 2018. ·  NCT04134572."]},
+      {h:"Acknowledgements",p:["Skeletal Disorders Working Group; reviewed by Sir."]},
+    ],
+    stats:[
+      {variant:"cream",  num:"1–3%", label:"adults > 55 in the UK"},
+      {variant:"teal",   num:"0",    label:"published India prevalence figures"},
+      {variant:"purple", num:"3",    label:"institutions on this map"},
+    ]
+  },
+  {
+    slug:"week-2-all-cll",
+    week:2, date:"14 Apr 2026",
+    disease:"ALL & CLL",
+    group:"Hematology Group",
+    cover:"[ Week 02 · ALL & CLL · cover tile ]",
+    excerpt:"Two leukemias. Two very different patient populations. We trace the shared infrastructure — and what the cohort can learn from comparing them side-by-side.",
+    sections:[
+      {h:"Why this disease",p:["ALL is the most common pediatric cancer; CLL is the most common adult leukemia. Both involve B-cell lineages but at opposite ends of life."]},
+      {h:"What it looks like",p:["ALL: rapid onset, fatigue, bruising. CLL: often slow, asymptomatic, found on routine blood work."]},
+      {h:"How common",p:["ALL: ~1 in 2,000 children; CLL: 4–5 per 100,000 adults per year."]},
+      {h:"Current treatment",p:["ALL: multi-agent chemo, increasingly CAR-T. CLL: BTK inhibitors (ibrutinib, acalabrutinib), watchful waiting."]},
+      {h:"What's next",p:["Bispecific antibodies (NCT04823845); MRD-guided therapy de-escalation."]},
+      {h:"Who's working on it",p:["Broad Institute (lab); IGIB (lab)."]},
+      {h:"How to cite",p:["Society for Rare. (2026). One Week, One Rare Disease — Week 2: ALL & CLL."]},
+      {h:"References",p:["Hallek M. Blood 2024. ·  Pui CH. NEJM 2022."]},
+      {h:"Acknowledgements",p:["Hematology Working Group."]},
+    ],
+    stats:[
+      {variant:"cream",  num:"~1/2k", label:"pediatric ALL incidence"},
+      {variant:"teal",   num:"4–5",   label:"per 100,000 CLL/year"},
+      {variant:"grey",   num:"2",     label:"institutions on this map"},
+    ]
+  },
+  {
+    slug:"week-3-sickle-cell",
+    week:3, date:"21 Apr 2026",
+    disease:"Sickle Cell Disease",
+    group:"Hematology Group",
+    cover:"[ Week 03 · Sickle Cell · cover tile ]",
+    excerpt:"The most common monogenic disease on Earth — and one of the least visible in clinical infrastructure. Where newborn screening exists, where it doesn't, and why.",
+    sections:[
+      {h:"Why this disease",p:["A point mutation in HBB. Cheap to diagnose, expensive to treat well, and unevenly distributed across the world."]},
+      {h:"What it looks like",p:["Pain crises, anemia, stroke risk in children. Lifelong management."]},
+      {h:"How common",p:["~300,000 births per year globally. Sub-Saharan Africa carries the largest burden."]},
+      {h:"Current treatment",p:["Hydroxyurea, transfusions, bone-marrow transplant. Gene therapy (Casgevy) approved late 2023 — access remains the question."]},
+      {h:"What's next",p:["Lower-cost gene editing; pan-African newborn screening."]},
+      {h:"Who's working on it",p:["IGIB (lab); Sickle Cell Africa Network (NGO)."]},
+      {h:"How to cite",p:["Society for Rare. (2026). One Week, One Rare Disease — Week 3: Sickle Cell Disease."]},
+      {h:"References",p:["Piel FB. Lancet 2013. ·  Kanter J. NEJM 2024."]},
+      {h:"Acknowledgements",p:["Hematology Working Group."]},
+    ],
+    stats:[
+      {variant:"teal",   num:"300k", label:"births/year globally"},
+      {variant:"purple", num:"2023", label:"gene therapy approval"},
+      {variant:"cream",  num:"2",    label:"institutions on this map"},
+    ]
+  },
+  {
+    slug:"week-4-thalassemia",
+    week:4, date:"28 Apr 2026",
+    disease:"Thalassemia",
+    group:"Hematology Group",
+    cover:"[ Week 04 · Thalassemia · cover tile ]",
+    excerpt:"Inherited, under-screened, and globally uneven — thalassemia is one of the most common rare diseases nobody talks about. We map who's working on it and where the gaps still are.",
+    sections:[
+      {h:"Why this disease",p:["A spectrum of hemoglobin synthesis disorders. Beta-thalassemia is the dominant clinical concern globally; carrier frequency exceeds 5% in many populations."]},
+      {h:"What it looks like",p:["Severe anemia from infancy in transfusion-dependent forms. Growth delay, splenomegaly, iron overload over time."]},
+      {h:"How common",p:["~270 million carriers worldwide. India alone: estimated 30–40 million carriers, 100,000+ affected children."]},
+      {h:"Current treatment",p:["Regular transfusions + chelation; bone marrow transplant for eligible patients. Luspatercept and gene therapy (Zynteglo) reshaping the picture."]},
+      {h:"What's next",p:["Wider carrier screening at scale; affordable gene therapy access."]},
+      {h:"Who's working on it",p:["Christ University (lab); USP São Paulo (lab); IGIB (lab)."]},
+      {h:"How to cite",p:["Society for Rare. (2026). One Week, One Rare Disease — Week 4: Thalassemia."]},
+      {h:"References",p:["Cappellini MD. Blood 2023. ·  Locatelli F. NEJM 2022. ·  NCT03207009."]},
+      {h:"Acknowledgements",p:["Hematology Working Group; reviewed by Sir."]},
+    ],
+    stats:[
+      {variant:"cream",  num:"270M", label:"carriers worldwide"},
+      {variant:"teal",   num:"30–40M", label:"carriers in India alone"},
+      {variant:"purple", num:"3",    label:"institutions on this map"},
+      {variant:"grey",   num:"NCT03207009", label:"flagship gene-therapy trial"},
+    ]
+  },
+];
+
+/* ---------- Diseases table data ---------- */
+const DISEASES = BLOG_POSTS.map(p => ({
+  disease: p.disease, group: p.group.replace(' Group',''),
+  icd: p.slug.includes("pagets")?"M88":p.slug.includes("sickle")?"D57":p.slug.includes("thalas")?"D56":"C91",
+  prevalence: p.stats[0].num + " " + p.stats[0].label,
+  status:"Published",
+  slug: p.slug,
+}));
+
+/* ============================================================ */
+/* ROUTING                                                       */
+/* ============================================================ */
+const PAGE_IDS = ["home","atlas","series","series-detail","diseases","research","about","contact","privacy","terms","404"];
+
+function showPage(id){
+  PAGE_IDS.forEach(p => {
+    const el = document.getElementById("page-"+p);
+    if(!el) return;
+    el.classList.toggle("active", p === id);
+  });
+  // nav active state
+  const route = id.startsWith("series") ? "series" : id;
+  document.querySelectorAll("[data-route]").forEach(a => {
+    a.classList.toggle("active", a.dataset.route === route);
+  });
+  window.scrollTo({top:0, behavior:"instant"});
+}
+
+function route(){
+  const h = (location.hash || "#home").replace(/^#/,"");
+  if(h === "" || h === "home") return showPage("home");
+  if(h === "atlas") { showPage("atlas"); ensureMap(); return; }
+  if(h === "series") return showPage("series");
+  if(h.startsWith("series/")){
+    const slug = h.replace("series/","");
+    return loadSeriesDetail(slug);
+  }
+  if(h === "diseases") return showPage("diseases");
+  if(h === "research") return showPage("research");
+  if(h === "about") return showPage("about");
+  if(h === "contact") return showPage("contact");
+  if(h === "legal/privacy" || h === "privacy") return showPage("privacy");
+  if(h === "legal/terms" || h === "terms") return showPage("terms");
+  showPage("404");
+}
+
+window.addEventListener("hashchange", route);
+
+/* ============================================================ */
+/* NAV behaviour                                                 */
+/* ============================================================ */
+const navbar = document.getElementById("navbar");
+window.addEventListener("scroll", () => {
+  navbar.classList.toggle("scrolled", window.scrollY > 60);
+}, { passive:true });
+
+const mobileToggle = document.getElementById("mobile-toggle");
+const mobileMenu = document.getElementById("mobile-menu");
+mobileToggle.addEventListener("click", () => {
+  const open = mobileMenu.classList.toggle("open");
+  mobileToggle.setAttribute("aria-expanded", String(open));
+});
+mobileMenu.querySelectorAll("a").forEach(a => a.addEventListener("click", () => {
+  mobileMenu.classList.remove("open");
+  mobileToggle.setAttribute("aria-expanded","false");
+}));
+
+/* ============================================================ */
+/* HOME — counter animation                                      */
+/* ============================================================ */
+function animateCounters(){
+  document.querySelectorAll("[data-counter]").forEach(el => {
+    const target = parseInt(el.dataset.counter,10);
+    let n = 0;
+    const step = Math.max(1, Math.ceil(target/30));
+    const i = setInterval(() => {
+      n += step;
+      if(n >= target){ n = target; clearInterval(i); }
+      el.textContent = n;
+    }, 30);
+  });
+}
+setTimeout(animateCounters, 400);
+
+/* ============================================================ */
+/* ATLAS                                                         */
+/* ============================================================ */
+const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/PLACEHOLDER/gviz/tq?tqx=out:csv&sheet=Labs_Universities';
+
+let mapInstance, clusterGroup, mapPreview;
+let allInstitutions = SAMPLE_PINS.slice();
+let activeFilters = { type:new Set(), country:new Set(), disease:new Set() };
+
+function pinColor(t){
+  return t === "ngo" ? "#5B3F8F" : t === "pharma" ? "#E89B2C" : "#1F4E5F";
+}
+
+function makePinIcon(type){
+  const c = pinColor(type);
+  return L.divIcon({
+    className:"",
+    html:`<div class="pin-dot" style="background:${c}"></div>`,
+    iconSize:[18,18], iconAnchor:[9,9]
+  });
+}
+
+function popupHtml(p){
+  return `
+    <div style="font-family:Inter,sans-serif; font-size:13px; line-height:1.5;">
+      <div style="font-family:'Cormorant Garamond',serif; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:#1F4E5F; font-size:14px;">${p.name}</div>
+      <div style="color:#0E1116; margin-top:4px;">${p.city}, ${p.country}</div>
+      <div style="color:rgba(14,17,22,.7); margin-top:6px;"><strong>Type:</strong> ${p.type}</div>
+      <div style="color:rgba(14,17,22,.7);"><strong>Focus:</strong> ${p.focus}</div>
+      <div style="color:rgba(14,17,22,.7);"><strong>Disease:</strong> ${p.disease}</div>
+      <a href="${p.url}" target="_blank" rel="noopener" style="display:inline-block; margin-top:8px; color:#1F4E5F; font-weight:500;">Visit website →</a>
+    </div>`;
+}
+
+function buildBaseMap(el){
+  const m = L.map(el, { worldCopyJump:true, scrollWheelZoom:false }).setView([20,30], 2);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    maxZoom:19,
+    attribution:'© OpenStreetMap contributors'
+  }).addTo(m);
+  return m;
+}
+
+function ensureMap(){
+  if(!mapInstance){
+    mapInstance = buildBaseMap("atlas-map");
+    mapInstance.scrollWheelZoom.enable();
+    clusterGroup = L.markerClusterGroup({
+      iconCreateFunction:(cluster) => {
+        const c = cluster.getChildCount();
+        const size = c < 10 ? 36 : c < 30 ? 44 : 54;
+        return L.divIcon({
+          html:`<div class="cluster-icon" style="width:${size}px;height:${size}px;">${c}</div>`,
+          className:"", iconSize:[size,size]
+        });
+      }
+    });
+    mapInstance.addLayer(clusterGroup);
+    fetchInstitutions().then(rows => {
+      allInstitutions = rows.length ? rows : SAMPLE_PINS.slice();
+      buildFilters();
+      renderMarkers();
+    });
+  } else {
+    setTimeout(() => mapInstance.invalidateSize(), 100);
+  }
+}
+
+function ensurePreviewMap(){
+  if(mapPreview) return;
+  const el = document.getElementById("atlas-preview-map");
+  if(!el) return;
+  mapPreview = buildBaseMap(el);
+  mapPreview.scrollWheelZoom.disable();
+  SAMPLE_PINS.forEach(p => {
+    L.marker([p.lat,p.lng],{ icon:makePinIcon(p.type) })
+      .bindPopup(popupHtml(p))
+      .addTo(mapPreview);
+  });
+}
+
+function fetchInstitutions(){
+  // Graceful: try CSV; fall back to SAMPLE_PINS on any failure.
+  return fetch(SHEET_CSV_URL).then(r => {
+    if(!r.ok) throw new Error("sheet fetch failed");
+    return r.text();
+  }).then(text => parseCSV(text)).catch(() => []);
+}
+
+function parseCSV(text){
+  // tiny CSV parser (handles quoted fields)
+  const rows = [];
+  let row = [], cur = "", inQ = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i];
+    if(c === '"' && text[i+1] === '"'){ cur+='"'; i++; continue; }
+    if(c === '"'){ inQ = !inQ; continue; }
+    if(c === ',' && !inQ){ row.push(cur); cur=""; continue; }
+    if((c === '\n' || c === '\r') && !inQ){
+      if(cur !== "" || row.length){ row.push(cur); rows.push(row); row=[]; cur=""; }
+      continue;
+    }
+    cur += c;
+  }
+  if(cur !== "" || row.length){ row.push(cur); rows.push(row); }
+  if(!rows.length) return [];
+  const head = rows.shift().map(h => h.trim().toLowerCase());
+  return rows.filter(r => r.length>1).map(r => {
+    const o = {};
+    head.forEach((h,i) => o[h] = (r[i]||"").trim());
+    o.lat = parseFloat(o.lat); o.lng = parseFloat(o.lng);
+    return o;
+  }).filter(o => isFinite(o.lat) && isFinite(o.lng));
+}
+
+function buildFilters(){
+  const types     = ["lab","ngo","pharma"];
+  const countries = [...new Set(allInstitutions.map(p => p.country))].sort();
+  const diseases  = [...new Set(allInstitutions.map(p => p.disease))].sort();
+
+  const tWrap = document.getElementById("type-filters");
+  tWrap.innerHTML = "";
+  types.forEach(t => {
+    const id = "type-"+t;
+    const lbl = document.createElement("label");
+    lbl.className = "flex items-center gap-2 text-sm cursor-pointer";
+    lbl.innerHTML = `<input type="checkbox" id="${id}" data-type="${t}" /> <span style="text-transform:capitalize;">${t}</span>`;
+    tWrap.appendChild(lbl);
+    lbl.querySelector("input").addEventListener("change",(e) => {
+      e.target.checked ? activeFilters.type.add(t) : activeFilters.type.delete(t);
+      renderMarkers();
+    });
+  });
+
+  const cWrap = document.getElementById("country-filters");
+  cWrap.innerHTML = "";
+  countries.forEach(c => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.textContent = c;
+    chip.addEventListener("click", () => {
+      const has = activeFilters.country.has(c);
+      has ? activeFilters.country.delete(c) : activeFilters.country.add(c);
+      chip.classList.toggle("active", !has);
+      renderMarkers();
+    });
+    cWrap.appendChild(chip);
+  });
+
+  const dWrap = document.getElementById("disease-filters");
+  dWrap.innerHTML = "";
+  diseases.forEach(d => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.textContent = d;
+    chip.addEventListener("click", () => {
+      const has = activeFilters.disease.has(d);
+      has ? activeFilters.disease.delete(d) : activeFilters.disease.add(d);
+      chip.classList.toggle("active", !has);
+      renderMarkers();
+    });
+    dWrap.appendChild(chip);
+  });
+}
+
+function renderMarkers(){
+  if(!clusterGroup) return;
+  clusterGroup.clearLayers();
+  const filtered = allInstitutions.filter(p => {
+    if(activeFilters.type.size && !activeFilters.type.has(p.type)) return false;
+    if(activeFilters.country.size && !activeFilters.country.has(p.country)) return false;
+    if(activeFilters.disease.size && !activeFilters.disease.has(p.disease)) return false;
+    return true;
+  });
+  filtered.forEach(p => {
+    L.marker([p.lat,p.lng], { icon: makePinIcon(p.type) })
+      .bindPopup(popupHtml(p))
+      .addTo(clusterGroup);
+  });
+  const countries = new Set(filtered.map(p => p.country)).size;
+  const today = new Date().toLocaleDateString(undefined, { day:"2-digit", month:"short", year:"numeric"});
+  const summary = document.getElementById("atlas-summary");
+  if(summary){
+    summary.textContent = `/// showing ${filtered.length} institution${filtered.length===1?"":"s"} across ${countries} countr${countries===1?"y":"ies"} — last updated ${today} from our open dataset.`;
+  }
+}
+
+document.getElementById("clear-filters").addEventListener("click", () => {
+  activeFilters = { type:new Set(), country:new Set(), disease:new Set() };
+  document.querySelectorAll("#type-filters input").forEach(i => i.checked = false);
+  document.querySelectorAll("#country-filters .chip, #disease-filters .chip").forEach(c => c.classList.remove("active"));
+  renderMarkers();
+});
+
+document.getElementById("filters-toggle").addEventListener("click", () => {
+  const f = document.getElementById("filters");
+  f.classList.toggle("hidden");
+});
+
+/* ============================================================ */
+/* SERIES INDEX                                                  */
+/* ============================================================ */
+function renderSeries(){
+  const grid = document.getElementById("series-grid");
+  grid.innerHTML = "";
+  const groups = ["All", ...new Set(BLOG_POSTS.map(p => p.group))];
+  const chipsWrap = document.getElementById("series-chips");
+  chipsWrap.innerHTML = "";
+  let activeGroup = "All";
+  groups.forEach(g => {
+    const c = document.createElement("button");
+    c.className = "chip" + (g === activeGroup ? " active" : "");
+    c.type = "button";
+    c.textContent = g;
+    c.addEventListener("click", () => {
+      activeGroup = g;
+      chipsWrap.querySelectorAll(".chip").forEach(x => x.classList.toggle("active", x.textContent === g));
+      paint();
+    });
+    chipsWrap.appendChild(c);
+  });
+
+  function paint(){
+    grid.innerHTML = "";
+    BLOG_POSTS.filter(p => activeGroup === "All" || p.group === activeGroup).forEach(p => {
+      const a = document.createElement("a");
+      a.href = "#series/"+p.slug;
+      a.className = "card overflow-hidden flex flex-col group";
+      a.innerHTML = `
+        <div class="placeholder-img" style="height:180px;">${p.cover}</div>
+        <div class="p-6 flex-1 flex flex-col">
+          <p class="mono text-xs" style="color:var(--teal);">Week ${String(p.week).padStart(2,"0")} · ${p.date}</p>
+          <h3 class="mt-2 text-lg">${p.disease}</h3>
+          <div class="accent-bar mt-2 mb-3"></div>
+          <p class="text-sm" style="color:rgba(14,17,22,.78); line-height:1.55;">${p.excerpt}</p>
+          <span class="link mt-4 inline-block text-sm">Read full report →</span>
+        </div>`;
+      grid.appendChild(a);
+    });
+  }
+  paint();
+}
+
+/* ============================================================ */
+/* SERIES DETAIL                                                 */
+/* ============================================================ */
+function loadSeriesDetail(slug){
+  const post = BLOG_POSTS.find(p => p.slug === slug);
+  if(!post){ showPage("404"); return; }
+  showPage("series-detail");
+
+  const body = document.getElementById("post-body");
+  const sectionsHtml = post.sections.map((s,i) => {
+    const id = "sec-"+i;
+    return `<h2 id="${id}">${s.h}</h2>` + s.p.map(x => `<p>${x}</p>`).join("");
+  }).join("");
+
+  const statsHtml = post.stats.map(s => `
+    <div class="stat stat-${s.variant}">
+      <div class="num">${s.num}</div>
+      <div class="text-sm mt-2" ${s.variant==='teal'||s.variant==='purple'?'style="color:rgba(255,255,255,.85)"':''}>${s.label}</div>
+    </div>`).join("");
+
+  body.innerHTML = `
+    <header>
+      <p class="mono text-xs" style="color:var(--teal);">Week ${String(post.week).padStart(2,"0")} · ${post.date} · ${post.group}</p>
+      <h1 id="series-detail-h1" class="display mt-3">${post.disease}</h1>
+      <p class="mt-5 text-lg" style="line-height:1.55;">${post.excerpt}</p>
+      <div class="placeholder-img mt-8" style="height:280px;">${post.cover}</div>
+    </header>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-${Math.min(4, post.stats.length)} gap-4 mt-10">
+      ${statsHtml}
+    </div>
+
+    <div class="prose mt-10">
+      ${sectionsHtml}
+    </div>
+
+    <div class="mt-12">
+      <p class="section-eyebrow mb-3">Where the work is happening</p>
+      <div id="disease-map" role="img" aria-label="Map of institutions working on ${post.disease}"></div>
+    </div>
+  `;
+
+  // TOC
+  const toc = document.getElementById("post-toc");
+  toc.innerHTML = post.sections.map((s,i) => `<a href="#sec-${i}" data-toc="sec-${i}">${s.h}</a>`).join("");
+  toc.querySelectorAll("a").forEach(a => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById(a.dataset.toc).scrollIntoView({behavior:"smooth", block:"start"});
+  }));
+
+  // Cite + share
+  document.getElementById("cite-btn").onclick = () => {
+    const cite = `Society for Rare. (2026). One Week, One Rare Disease — Week ${post.week}: ${post.disease}. societyforrare.org/series/${post.slug}`;
+    navigator.clipboard?.writeText(cite);
+    const b = document.getElementById("cite-btn");
+    const orig = b.textContent;
+    b.textContent = "Citation copied ✓";
+    setTimeout(() => b.textContent = orig, 1800);
+  };
+  document.getElementById("share-li").href =
+    `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(location.href)}`;
+
+  // Disease mini-map (filtered to the disease)
+  setTimeout(() => {
+    const el = document.getElementById("disease-map");
+    if(!el) return;
+    const m = buildBaseMap(el);
+    m.scrollWheelZoom.disable();
+    const pins = SAMPLE_PINS.filter(p => p.disease.toLowerCase().includes(post.disease.split(" ")[0].toLowerCase()) || (post.disease === "ALL & CLL" && (p.disease.includes("ALL") || p.disease.includes("Multiple"))));
+    const finalPins = pins.length ? pins : SAMPLE_PINS.slice(0,3);
+    const group = L.featureGroup(finalPins.map(p =>
+      L.marker([p.lat,p.lng], { icon: makePinIcon(p.type) }).bindPopup(popupHtml(p))
+    ));
+    group.addTo(m);
+    try{ m.fitBounds(group.getBounds().pad(0.5)); } catch(e){}
+  }, 50);
+}
+
+/* ============================================================ */
+/* DISEASES TABLE                                                */
+/* ============================================================ */
+function renderDiseases(){
+  const tbody = document.getElementById("diseases-table-body");
+  tbody.innerHTML = DISEASES.map(d => `
+    <tr class="border-t border-[rgba(154,164,176,.35)] hover:bg-[rgba(31,78,95,.04)] cursor-pointer" onclick="location.hash='#series/${d.slug}'">
+      <td class="p-4"><span style="font-family:'Cormorant Garamond',serif; font-size:1.05rem; color:var(--teal); font-weight:600;">${d.disease}</span></td>
+      <td class="p-4 ui">${d.group}</td>
+      <td class="p-4 mono text-xs">${d.icd}</td>
+      <td class="p-4 hidden md:table-cell ui text-xs" style="color:rgba(14,17,22,.7);">${d.prevalence}</td>
+      <td class="p-4"><span class="chip" style="background:rgba(31,78,95,.08); color:var(--teal); border-color:transparent;">${d.status}</span></td>
+    </tr>`).join("");
+}
+
+/* ============================================================ */
+/* INIT                                                          */
+/* ============================================================ */
+document.addEventListener("DOMContentLoaded", () => {
+  renderSeries();
+  renderDiseases();
+  // Pre-build the home preview map after first paint
+  setTimeout(ensurePreviewMap, 200);
+  route();
+});
+// In case DOMContentLoaded already fired
+if(document.readyState !== "loading"){
+  renderSeries();
+  renderDiseases();
+  setTimeout(ensurePreviewMap, 200);
+  route();
+}
+</script>
+
+</body>
+</html>
